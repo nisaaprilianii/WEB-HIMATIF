@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserStatus;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,9 +34,26 @@ class AuthController extends Controller
                 ->withErrors(['email' => 'Email atau password yang Anda masukkan salah.']);
         }
 
-        $request->session()->regenerate();
+        /** \app\models\User $user */
+        $user = $request->user();
 
-        return redirect()->intended(route('home'));
+        // Password benar tapi akun belum/tidak aktif: keluarkan lagi dengan pesan yang jelas.
+        if (! $user->isAktif()) {
+            Auth::logout();
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => $user->status === UserStatus::Menunggu
+                    ? 'Akun Anda masih menunggu verifikasi pengurus.'
+                    : 'Akun Anda dinonaktifkan. Hubungi pengurus HIMATIF.']);
+        }
+
+        $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return redirect()->intended(
+            $user->bisaAksesDashboard() ? route('admin.dashboard') : route('home')
+        );
     }
 
     /**
@@ -69,7 +87,7 @@ class AuthController extends Controller
         $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'nim' => ['required', 'string', 'max:50'],
-            'angkatan' => ['required', 'integer', 'between:2000,'.date('Y')],
+            'angkatan' => ['required', 'integer', 'between:2000,' . date('Y')],
             'kelas' => ['required', 'string', 'max:100'],
             'whatsapp' => ['required', 'string', 'max:20'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],

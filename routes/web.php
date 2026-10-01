@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\AspirasiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BeritaController;
@@ -22,5 +23,12 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
+
+Route::prefix('admin')
+    ->name('admin.')
+    ->middleware(['auth', 'can:akses-dashboard'])
+    ->group(function () {
+        Route::get('/', DashboardController::class)->name('dashboard');
+    });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

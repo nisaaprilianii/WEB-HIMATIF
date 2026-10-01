@@ -2,7 +2,8 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,15 +19,35 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'role' => UserRole::class,
+            'status' => UserStatus::class,
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    public function isAktif(): bool
+    {
+        return $this->status === UserStatus::Aktif;
+    }
+
+    /**
+     * Boleh membuka dashboard admin: role admin/pengurus DAN akunnya aktif.
+     * Cakupan per departemen ditambahkan di F4 (Data BPH).
+     */
+    public function bisaAksesDashboard(): bool
+    {
+        return $this->isAktif() && $this->role->bisaAksesDashboard();
     }
 }

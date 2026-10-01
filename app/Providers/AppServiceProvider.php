@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Dipakai sebagai middleware `can:akses-dashboard` dan di Blade (@can).
+        Gate::define('akses-dashboard', fn(User $user) => $user->bisaAksesDashboard());
     }
 }

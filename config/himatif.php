@@ -25,6 +25,12 @@ return [
     */
     'demo' => (bool) env('HIMATIF_DEMO', false),
 
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'Admin HIMATIF'),
+        'email' => env('ADMIN_EMAIL', 'admin@himatif.com'),
+        'password' => env('ADMIN_PASSWORD', 'password'),
+    ],
+
     /*
     | Struktur organisasi yang sifatnya tetap (bukan data dummy).
     */
@@ -47,6 +53,27 @@ return [
         'Kegiatan Kemahasiswaan' => 'Kegiatan & Program Kerja HIMATIF',
         'Tata Kelola Organisasi' => 'Tata Kelola & Organisasi',
         'Lainnya' => 'Lainnya',
+    ],
+
+    'admin_nav' => [
+        ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'admin.dashboard'],
+        ['group' => 'Data', 'items' => [
+            ['label' => 'Data Mahasiswa', 'icon' => 'user-group', 'route' => null],
+            ['label' => 'Data BPH', 'icon' => 'users', 'route' => null],
+            ['label' => 'Pengguna', 'icon' => 'user', 'route' => null],
+        ]],
+        ['group' => 'Kegiatan', 'items' => [
+            ['label' => 'Program Kerja', 'icon' => 'squares', 'route' => null],
+            ['label' => 'Agenda', 'icon' => 'calendar', 'route' => null],
+            ['label' => 'Rapat', 'icon' => 'clock', 'route' => null],
+            ['label' => 'Absensi', 'icon' => 'clipboard', 'route' => null],
+        ]],
+        ['group' => 'Konten', 'items' => [
+            ['label' => 'Berita', 'icon' => 'newspaper', 'route' => null],
+            ['label' => 'Materi', 'icon' => 'document', 'route' => null],
+            ['label' => 'Sejarah', 'icon' => 'book-open', 'route' => null],
+            ['label' => 'Aspirasi', 'icon' => 'chat', 'route' => null],
+        ]],
     ],
 
     'socials' => [
