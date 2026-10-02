@@ -25,25 +25,20 @@ return [
     */
     'demo' => (bool) env('HIMATIF_DEMO', false),
 
+    /*
+    | Akun admin pertama, dibuat oleh `php artisan db:seed --class=AdminSeeder`.
+    */
     'admin' => [
         'name' => env('ADMIN_NAME', 'Admin HIMATIF'),
-        'email' => env('ADMIN_EMAIL', 'admin@himatif.com'),
-        'password' => env('ADMIN_PASSWORD', 'password'),
+        'email' => env('ADMIN_EMAIL', 'admin@himatif.test'),
+        'password' => env('ADMIN_PASSWORD'),
     ],
 
     /*
-    | Struktur organisasi yang sifatnya tetap (bukan data dummy).
+    | Jabatan inti untuk placeholder "Top Man" sampai Data BPH (F4) dibuat.
+    | Periode & departemen sekarang dikelola di database (F1).
     */
-    'periodes' => ['2020 - 2021', '2021 - 2022', '2022 - 2023', '2023 - 2024', '2024 - 2025', '2025 - 2026'],
-
     'jabatan_inti' => ['Ketua Himpunan', 'Wakil Ketua Himpunan', 'Sekretaris Umum', 'Bendahara Umum'],
-
-    'departemen' => [
-        'posdm' => ['code' => 'POSDM', 'name' => 'Pengembangan Organisasi dan Sumber Daya Mahasiswa'],
-        'kominfo' => ['code' => 'KOMINFO', 'name' => 'Komunikasi dan Informasi'],
-        'pi' => ['code' => 'PI', 'name' => 'Penalaran Intelektual'],
-        'kwu' => ['code' => 'KWU', 'name' => 'Kewirausahaan'],
-    ],
 
     'kategori_berita' => ['Kegiatan', 'Pengumuman', 'Akademik', 'HIMATIF'],
 
@@ -55,11 +50,17 @@ return [
         'Lainnya' => 'Lainnya',
     ],
 
+    /*
+    | Menu sidebar dashboard admin (sesuai desain). `route` null = modul belum
+    | dibuat; menu tetap tampil tapi nonaktif dengan label "Segera".
+    | `can` (opsional) = nama Gate; menu disembunyikan bila user tidak berhak.
+    */
     'admin_nav' => [
         ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'admin.dashboard'],
         ['group' => 'Data', 'items' => [
             ['label' => 'Data Mahasiswa', 'icon' => 'user-group', 'route' => null],
             ['label' => 'Data BPH', 'icon' => 'users', 'route' => null],
+            ['label' => 'Departemen', 'icon' => 'squares', 'route' => 'admin.departemen.index', 'can' => 'kelola-organisasi'],
             ['label' => 'Pengguna', 'icon' => 'user', 'route' => null],
         ]],
         ['group' => 'Kegiatan', 'items' => [
@@ -71,7 +72,7 @@ return [
         ['group' => 'Konten', 'items' => [
             ['label' => 'Berita', 'icon' => 'newspaper', 'route' => null],
             ['label' => 'Materi', 'icon' => 'document', 'route' => null],
-            ['label' => 'Sejarah', 'icon' => 'book-open', 'route' => null],
+            ['label' => 'Sejarah', 'icon' => 'book-open', 'route' => 'admin.periode.index', 'can' => 'kelola-organisasi'],
             ['label' => 'Aspirasi', 'icon' => 'chat', 'route' => null],
         ]],
     ],

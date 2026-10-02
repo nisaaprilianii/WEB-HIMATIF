@@ -1,7 +1,9 @@
 {{-- Sidebar admin. Menu dari config/himatif.php → 'admin_nav'. --}}
 @php
     $link = function (array $item) {
-        $active = $item['route'] && request()->routeIs($item['route'] . '*');
+        // 'admin.periode.index' → aktif juga di admin.periode.create/edit.
+        $pattern = $item['route'] ? preg_replace('/\.index$/', '.*', $item['route']) : null;
+        $active = $pattern && request()->routeIs($pattern);
 
         return [
             'href' => $item['route'] ? route($item['route']) : null,
@@ -21,25 +23,26 @@
 
 <aside x-bind:class="sidebar ? 'translate-x-0' : 'translate-x-[-110%]'"
     class="fixed inset-y-3 left-3 z-40 flex w-72 shrink-0 translate-x-[-110%] flex-col rounded-3xl bg-white p-5 transition-transform lg:sticky lg:top-5 lg:inset-y-auto lg:h-[calc(100vh-6.5rem)] lg:translate-x-0">
-    <nav class="flex-1 space-y-6 overflow-y-auto" aria-label="Menu admin">
+    <nav class="-mr-2 flex-1 space-y-5 overflow-y-auto pr-2" aria-label="Menu admin">
         @foreach (config('himatif.admin_nav') as $entry)
             @if (isset($entry['group']))
                 <div>
-                    <p class="mb-2 px-4 text-xs font-bold tracking-wider text-stone-900 uppercase">{{ $entry['group'] }}
-                    </p>
+                    <p class="mb-1.5 px-4 text-xs font-bold tracking-wider text-stone-900 uppercase">
+                        {{ $entry['group'] }}</p>
                     <ul class="space-y-1">
                         @foreach ($entry['items'] as $item)
+                            @continue(isset($item['can']) && auth()->user()->cannot($item['can']))
                             @php($l = $link($item))
                             <li>
                                 @if ($l['href'])
                                     <a href="{{ $l['href'] }}"
                                         @if ($l['active']) aria-current="page" @endif
-                                        class="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm transition-colors {{ $l['class'] }}">
+                                        class="flex items-center gap-3 rounded-xl px-4 py-2 text-sm transition-colors {{ $l['class'] }}">
                                         <x-ui.icon :name="$item['icon']" class="size-5" /> {{ $item['label'] }}
                                     </a>
                                 @else
                                     <span
-                                        class="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm {{ $l['class'] }}"
+                                        class="flex items-center gap-3 rounded-xl px-4 py-2 text-sm {{ $l['class'] }}"
                                         title="Fitur belum tersedia">
                                         <x-ui.icon :name="$item['icon']" class="size-5" /> {{ $item['label'] }}
                                         <span

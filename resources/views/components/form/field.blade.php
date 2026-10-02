@@ -1,9 +1,9 @@
 {{-- Pembungkus label + input + pesan error. Dipakai oleh komponen form lain. --}}
-@props(['name', 'label' => null, 'required' => false, 'hint' => null])
+@props(['name', 'label' => null, 'required' => false, 'hint' => null, 'for' => null])
 
 <div {{ $attributes->class('space-y-1.5') }}>
     @if ($label)
-        <label for="{{ $name }}" class="block text-sm font-semibold text-stone-900">
+        <label for="{{ $for ?? $name }}" class="block text-sm font-semibold text-stone-900">
             {{ $label }} @if ($required) <span class="text-brand-500">*</span> @endif
         </label>
     @endif

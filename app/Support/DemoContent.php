@@ -135,32 +135,6 @@ class DemoContent
     }
 
     /**
-     * @return array{deskripsi:string}
-     */
-    public static function sejarah(string $periode): array
-    {
-        return [
-            'deskripsi' => "Periode {$periode} menjadi langkah baru HIMATIF dalam melanjutkan semangat kolaborasi, inovasi, dan kontribusi untuk mahasiswa Teknik Informatika.",
-        ];
-    }
-
-    /**
-     * @return array{visi:string, misi:list<string>}
-     */
-    public static function visiMisi(): array
-    {
-        return [
-            'visi' => 'Mewujudkan HIMATIF yang aktif dan bersinergi dalam pengembangan potensi mahasiswa Teknik Informatika yang unggul di bidang ICT serta membangun suasana yang harmonis dengan seluruh elemen dan mengoptimalkan budaya organisasi yang produktif.',
-            'misi' => [
-                'Mendorong keaktifan dan partisipasi mahasiswa Teknik Informatika melalui program kerja yang edukatif, inovatif, dan relevan dengan perkembangan ICT.',
-                'Membangun suasana organisasi yang harmonis, inklusif, dan komunikatif dengan menjunjung tinggi rasa kebersamaan dan saling menghargai.',
-                'Mengembangkan potensi dan kompetensi mahasiswa melalui pelatihan, seminar, dan kegiatan pengembangan keterampilan dengan mengutamakan aspek kebutuhan mahasiswa.',
-                'Mengoptimalkan budaya organisasi yang produktif, disiplin, dan profesional sebagai landasan dalam menjalankan setiap kegiatan HIMATIF.',
-            ],
-        ];
-    }
-
-    /**
      * Pengurus inti, key = jabatan (sesuai config('himatif.jabatan_inti')).
      *
      * @return array<string, array{name:string, photo:?string}>

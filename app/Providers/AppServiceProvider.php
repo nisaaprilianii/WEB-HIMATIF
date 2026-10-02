@@ -23,5 +23,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Dipakai sebagai middleware `can:akses-dashboard` dan di Blade (@can).
         Gate::define('akses-dashboard', fn(User $user) => $user->bisaAksesDashboard());
+
+        // F1: periode, departemen, divisi. Diperluas ke Sekretaris Umum di F4.
+        Gate::define('kelola-organisasi', fn(User $user) => $user->isAdmin() && $user->isAktif());
     }
 }
