@@ -30,7 +30,7 @@
     </style>
 </head>
 
-<body class="bg-[#faf8f8] text-gray-800 antialiased selection:bg-[#70111a] selection:text-white"
+<body class="bg-canvas text-gray-800 antialiased selection:bg-brand-800 selection:text-white"
     x-data="{
         mobileMenuOpen: false,
         darkMode: false,
@@ -43,7 +43,7 @@
     <!-- ========================================== -->
     <!-- HEADER & HERO BANNER                       -->
     <!-- ========================================== -->
-    <header class="relative bg-[#5a0609] text-white overflow-hidden bg-cover bg-bottom"
+    <header class="relative bg-brand-900 text-white overflow-hidden bg-cover bg-bottom"
         style="background-image: url('{{ asset('images/bg-header.png') }}'); background-repeat: no-repeat;">
 
         <!-- Navigation Bar -->
@@ -139,7 +139,7 @@
             x-transition:enter-start="opacity-0 -translate-y-4" x-transition:enter-end="opacity-100 translate-y-0"
             x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0"
             x-transition:leave-end="opacity-0 -translate-y-4"
-            class="md:hidden px-4 pt-2 pb-6 space-y-3 bg-[#420406]/95 backdrop-blur-md border-t border-white/10"
+            class="md:hidden px-4 pt-2 pb-6 space-y-3 bg-brand-800/95 backdrop-blur-md border-t border-white/10"
             x-cloak>
             <a href="{{ url('/') }}"
                 class="block px-3 py-2 rounded-md font-medium text-white/90 hover:bg-white/10">Beranda</a>
@@ -193,8 +193,8 @@
             <div class="mb-6">
                 <div class="flex items-center gap-2 mb-1.5">
                     <div class="flex items-center gap-1">
-                        <span class="w-1.5 h-6 bg-[#8B0000] rounded-full"></span>
-                        <span class="w-1.5 h-6 bg-[#8B0000]/60 rounded-full"></span>
+                        <span class="w-1.5 h-6 bg-brand-700 rounded-full"></span>
+                        <span class="w-1.5 h-6 bg-brand-700/60 rounded-full"></span>
                     </div>
                     <h2 id="section-perjalanan"
                         class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
@@ -210,7 +210,7 @@
             <div class="flex items-center gap-2.5 sm:gap-3 overflow-x-auto pb-2 scrollbar-none mb-6">
                 @foreach ($periodes as $periode)
                     <button @click="selectedPeriod = '{{ $periode }}'"
-                        :class="selectedPeriod === '{{ $periode }}' ? 'bg-[#70111a] text-white shadow-sm' :
+                        :class="selectedPeriod === '{{ $periode }}' ? 'bg-brand-800 text-white shadow-sm' :
                             'bg-white text-stone-700 border border-stone-300 hover:bg-stone-50'"
                         class="px-5 py-2 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer"
                         type="button">
@@ -220,11 +220,11 @@
             </div>
 
             <!-- Periode Banner Card Template -->
-            <div class="relative bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden p-6 sm:p-10 md:p-12 min-h-[190px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-cover bg-right"
+            <div class="relative bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden p-6 sm:p-10 md:p-12 min-h-47.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-cover bg-right"
                 style="background-image: url('{{ asset('images/bg-section-2-sejarah.png') }}'); background-repeat: no-repeat;">
 
                 <div class="max-w-xl z-10">
-                    <span class="text-lg sm:text-xl font-black text-[#8B0000] tracking-wide block uppercase">
+                    <span class="text-lg sm:text-xl font-black text-brand-700 tracking-wide block uppercase">
                         HIMATIF
                     </span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mt-0.5 mb-3"
@@ -239,7 +239,7 @@
                     @else
                         <!-- Template Placeholder saat data kosong -->
                         <div
-                            class="bg-[#faf8f8]/80 border border-dashed border-stone-300 rounded-xl p-4 text-stone-600 text-xs sm:text-sm">
+                            class="bg-stone-100/80 border border-dashed border-stone-300 rounded-xl p-4 text-stone-600 text-xs sm:text-sm">
                             <p class="font-medium text-stone-800 mb-1">
                                 Template Sejarah Periode <span x-text="selectedPeriod"></span>
                             </p>
@@ -265,8 +265,8 @@
         <section aria-labelledby="section-visimisi">
             <div class="flex items-center gap-2 mb-6">
                 <div class="flex items-center gap-1">
-                    <span class="w-1.5 h-6 bg-[#8B0000] rounded-full"></span>
-                    <span class="w-1.5 h-6 bg-[#8B0000]/60 rounded-full"></span>
+                    <span class="w-1.5 h-6 bg-brand-700 rounded-full"></span>
+                    <span class="w-1.5 h-6 bg-brand-700/60 rounded-full"></span>
                 </div>
                 <h2 id="section-visimisi" class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
                     Visi & Misi
@@ -278,7 +278,7 @@
                 <div
                     class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
                     <div>
-                        <h3 class="text-2xl font-bold text-[#8B0000] mb-4 tracking-tight">
+                        <h3 class="text-2xl font-bold text-brand-700 mb-4 tracking-tight">
                             Visi
                         </h3>
                         @if ($visiMisi)
@@ -287,7 +287,7 @@
                             </p>
                         @else
                             <div
-                                class="bg-[#faf8f8] border border-dashed border-stone-300 rounded-xl p-5 text-center my-auto">
+                                class="bg-stone-100 border border-dashed border-stone-300 rounded-xl p-5 text-center my-auto">
                                 <p class="text-stone-500 text-xs sm:text-sm italic">
                                     Visi kepengurusan belum diinput. Data akan tampil setelah diisi melalui dashboard
                                     admin.
@@ -299,7 +299,7 @@
                     <div
                         class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400">
                         <span>HIMATIF Visi</span>
-                        <span class="w-8 h-1 bg-[#8B0000]/30 rounded-full"></span>
+                        <span class="w-8 h-1 bg-brand-700/30 rounded-full"></span>
                     </div>
                 </div>
 
@@ -307,7 +307,7 @@
                 <div
                     class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-6 sm:p-8 flex flex-col justify-between">
                     <div>
-                        <h3 class="text-2xl font-bold text-[#8B0000] mb-4 tracking-tight">
+                        <h3 class="text-2xl font-bold text-brand-700 mb-4 tracking-tight">
                             Misi
                         </h3>
                         @if ($visiMisi)
@@ -315,7 +315,7 @@
                                 @foreach ($visiMisi['misi'] as $idx => $misiItem)
                                     <li class="flex items-start gap-3.5">
                                         <span
-                                            class="w-7 h-7 rounded-full bg-[#fceeed] text-[#70111a] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                                            class="w-7 h-7 rounded-full bg-brand-100 text-brand-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
                                             {{ $idx + 1 }}
                                         </span>
                                         <span class="leading-relaxed">{{ $misiItem }}</span>
@@ -324,7 +324,7 @@
                             </ol>
                         @else
                             <div
-                                class="bg-[#faf8f8] border border-dashed border-stone-300 rounded-xl p-5 text-center my-auto">
+                                class="bg-canvas border border-dashed border-stone-300 rounded-xl p-5 text-center my-auto">
                                 <p class="text-stone-500 text-xs sm:text-sm italic">
                                     Misi kepengurusan belum diinput. Data akan tampil setelah diisi melalui dashboard
                                     admin.
@@ -336,7 +336,7 @@
                     <div
                         class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400">
                         <span>HIMATIF Misi</span>
-                        <span class="w-8 h-1 bg-[#8B0000]/30 rounded-full"></span>
+                        <span class="w-8 h-1 bg-brand-700/30 rounded-full"></span>
                     </div>
                 </div>
             </div>
@@ -348,8 +348,8 @@
         <section aria-labelledby="section-topman">
             <div class="flex items-center gap-2 mb-6">
                 <div class="flex items-center gap-1">
-                    <span class="w-1.5 h-6 bg-[#8B0000] rounded-full"></span>
-                    <span class="w-1.5 h-6 bg-[#8B0000]/60 rounded-full"></span>
+                    <span class="w-1.5 h-6 bg-brand-700 rounded-full"></span>
+                    <span class="w-1.5 h-6 bg-brand-700/60 rounded-full"></span>
                 </div>
                 <h2 id="section-topman" class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
                     Top Man
@@ -361,7 +361,7 @@
                     @foreach ($topMan as $person)
                         <div
                             class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden p-4 flex flex-col items-center text-center group hover:shadow-md transition-all">
-                            <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-stone-100 mb-3.5 relative">
+                            <div class="w-full aspect-4/3 rounded-xl overflow-hidden bg-stone-100 mb-3.5 relative">
                                 <img src="{{ asset($person['image']) }}" alt="{{ $person['name'] }}"
                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                             </div>
@@ -369,7 +369,7 @@
                                 {{ $person['name'] }}
                             </h3>
                             <span
-                                class="mt-auto px-3.5 py-1.5 rounded-lg bg-[#e5cfd1] text-[#4f0c12] text-xs font-semibold">
+                                class="mt-auto px-3.5 py-1.5 rounded-lg bg-brand-100 text-brand-800 text-xs font-semibold">
                                 {{ $person['role'] }}
                             </span>
                         </div>
@@ -385,7 +385,7 @@
                         <div
                             class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden p-4 flex flex-col items-center text-center">
                             <div
-                                class="w-full aspect-[4/3] rounded-xl bg-stone-100 flex flex-col items-center justify-center text-stone-400 mb-3.5 border border-dashed border-stone-300">
+                                class="w-full aspect-4/3 rounded-xl bg-stone-100 flex flex-col items-center justify-center text-stone-400 mb-3.5 border border-dashed border-stone-300">
                                 <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" stroke-width="1.5"
                                     viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -412,8 +412,8 @@
         <section aria-labelledby="section-departemen">
             <div class="flex items-center gap-2 mb-6">
                 <div class="flex items-center gap-1">
-                    <span class="w-1.5 h-6 bg-[#8B0000] rounded-full"></span>
-                    <span class="w-1.5 h-6 bg-[#8B0000]/60 rounded-full"></span>
+                    <span class="w-1.5 h-6 bg-brand-700 rounded-full"></span>
+                    <span class="w-1.5 h-6 bg-brand-700/60 rounded-full"></span>
                 </div>
                 <h2 id="section-departemen" class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
                     Struktur Departemen
@@ -437,7 +437,7 @@
 
                 @foreach ($deptsList as $deptItem)
                     <div @click="selectedDept = '{{ $deptItem['id'] }}'"
-                        :class="selectedDept === '{{ $deptItem['id'] }}' ? 'ring-2 ring-[#70111a] border-[#70111a]' :
+                        :class="selectedDept === '{{ $deptItem['id'] }}' ? 'ring-2 ring-brand-700 border-brand-700' :
                             'border-stone-200/90'"
                         class="bg-white rounded-2xl border shadow-sm p-5 text-center flex flex-col items-center justify-between cursor-pointer hover:shadow-md transition-all group">
                         <!-- Circular Avatar / Department Emblem -->
@@ -447,14 +447,14 @@
                                 class="w-11 h-11 object-contain">
                         </div>
                         <h3
-                            class="font-extrabold text-base text-stone-900 mb-1 group-hover:text-[#70111a] transition-colors">
+                            class="font-extrabold text-base text-stone-900 mb-1 group-hover:text-brand-700 transition-colors">
                             {{ $deptItem['code'] }}
                         </h3>
                         <p class="text-xs text-stone-500 mb-4 line-clamp-2">
                             {{ $deptItem['name'] }}
                         </p>
                         <button
-                            class="mt-auto inline-flex items-center gap-1.5 text-xs font-bold text-[#8B0000] group-hover:gap-2 transition-all">
+                            class="mt-auto inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 group-hover:gap-2 transition-all">
                             <span>Lihat Struktur</span>
                             <svg class="w-3.5 h-3.5 stroke-current stroke-2" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -473,11 +473,11 @@
                         <div class="flex items-center justify-between border-b border-stone-100 pb-5 mb-6">
                             <div class="flex items-center gap-3.5">
                                 <div
-                                    class="w-10 h-10 rounded-full bg-[#fceeed] text-[#70111a] flex items-center justify-center font-bold">
+                                    class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 flex items-center justify-center font-bold">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"
                                         viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                                            d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 <|fim_suffix|>
                                     </svg>
                                 </div>
                                 <div>
@@ -523,8 +523,8 @@
                         @if (isset($activeDeptData['divisi']))
                             <div class="space-y-6">
                                 @foreach ($activeDeptData['divisi'] as $div)
-                                    <div class="border border-stone-100 rounded-xl p-5 bg-[#faf8f8]/60">
-                                        <h4 class="font-bold text-[#70111a] text-sm mb-4">{{ $div['name'] }}</h4>
+                                    <div class="border border-stone-100 rounded-xl p-5 bg-canvas/60">
+                                        <h4 class="font-bold text-brand-800 text-sm mb-4">{{ $div['name'] }}</h4>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                                             <!-- Kadiv -->
                                             <div
@@ -554,7 +554,7 @@
                     <!-- Template Kosong yang Rapi untuk Pengisian Admin Nanti -->
                     <div class="text-center py-10 px-4">
                         <div
-                            class="w-16 h-16 rounded-full bg-[#fceeed] text-[#70111a] flex items-center justify-center mx-auto mb-4">
+                            class="w-16 h-16 rounded-full bg-canvas text-brand-800 flex items-center justify-center mx-auto mb-4">
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8"
                                 viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -584,15 +584,15 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div class="flex items-center gap-2">
                     <div class="flex items-center gap-1">
-                        <span class="w-1.5 h-6 bg-[#8B0000] rounded-full"></span>
-                        <span class="w-1.5 h-6 bg-[#8B0000]/60 rounded-full"></span>
+                        <span class="w-1.5 h-6 bg-brand-700 rounded-full"></span>
+                        <span class="w-1.5 h-6 bg-brand-700/60 rounded-full"></span>
                     </div>
                     <h2 id="section-proker" class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
                         Program Kerja & Agenda
                     </h2>
                 </div>
                 <a href="{{ route('berita.index') }}"
-                    class="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#8B0000] hover:text-[#580e15] hover:gap-1.5 transition-all">
+                    class="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-brand-700 hover:text-brand-800 hover:gap-1.5 transition-all">
                     <span>Lihat Semua</span>
                     <svg class="w-4 h-4 stroke-current stroke-2" fill="none" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -605,7 +605,7 @@
                 <div class="flex items-center gap-2 overflow-x-auto pb-1">
                     @foreach (['Semua', 'POSDM', 'KOMINFO', 'PI', 'KWU'] as $cat)
                         <button @click="prokerFilter = '{{ $cat }}'"
-                            :class="prokerFilter === '{{ $cat }}' ? 'bg-[#70111a] text-white shadow-sm' :
+                            :class="prokerFilter === '{{ $cat }}' ? 'bg-brand-800 text-white shadow-sm' :
                                 'bg-white text-stone-700 border border-stone-300 hover:bg-stone-50'"
                             class="px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer"
                             type="button">
@@ -619,7 +619,7 @@
                 <div class="flex items-center gap-2">
                     @foreach (['Program Kerja', 'Agenda'] as $type)
                         <button @click="prokerType = '{{ $type }}'"
-                            :class="prokerType === '{{ $type }}' ? 'bg-[#70111a] text-white shadow-sm' :
+                            :class="prokerType === '{{ $type }}' ? 'bg-brand-800 text-white shadow-sm' :
                                 'bg-white text-stone-700 border border-stone-300 hover:bg-stone-50'"
                             class="px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer"
                             type="button">
@@ -635,13 +635,13 @@
                     @foreach ($prokers as $item)
                         <article
                             class="bg-white rounded-2xl border border-stone-200/90 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col group">
-                            <div class="aspect-[16/10] overflow-hidden bg-stone-100 relative">
+                            <div class="aspect-16/10 overflow-hidden bg-stone-100 relative">
                                 <img src="{{ asset($item['image']) }}" alt="{{ $item['title'] }}"
                                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                             </div>
                             <div class="p-5 sm:p-6 flex flex-col flex-1">
                                 <div class="flex items-center gap-2 text-xs font-semibold text-stone-600 mb-2.5">
-                                    <svg class="w-4 h-4 text-[#8B0000] shrink-0" fill="none" stroke="currentColor"
+                                    <svg class="w-4 h-4 text-brand-700 shrink-0" fill="none" stroke="currentColor"
                                         stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round"
                                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -649,7 +649,7 @@
                                     <span>{{ $item['date'] }}</span>
                                 </div>
                                 <h3
-                                    class="text-base sm:text-lg font-bold text-stone-900 group-hover:text-[#70111a] transition-colors line-clamp-2 mb-2 leading-snug">
+                                    class="text-base sm:text-lg font-bold text-stone-900 group-hover:text-brand-800 transition-colors line-clamp-2 mb-2 leading-snug">
                                     {{ $item['title'] }}
                                 </h3>
                                 <p class="text-xs sm:text-sm text-stone-600 leading-relaxed line-clamp-3 mb-5 flex-1">
@@ -657,7 +657,7 @@
                                 </p>
                                 <div class="pt-2 border-t border-stone-100 mt-auto">
                                     <a href="#"
-                                        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#8B0000] hover:text-[#580e15] hover:gap-2.5 transition-all">
+                                        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-brand-700 hover:text-brand-800 hover:gap-2.5 transition-all">
                                         <span>Lihat Dokumentasi</span>
                                         <svg class="w-4 h-4 stroke-current stroke-2" fill="none"
                                             viewBox="0 0 24 24">
@@ -675,7 +675,7 @@
                 <div
                     class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-10 text-center max-w-xl mx-auto">
                     <div
-                        class="w-14 h-14 rounded-full bg-[#fceeed] text-[#70111a] flex items-center justify-center mx-auto mb-3">
+                        class="w-14 h-14 rounded-full bg-brand-100 text-brand-800 flex items-center justify-center mx-auto mb-3">
                         <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8"
                             viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -698,7 +698,7 @@
     <!-- ========================================== -->
     <!-- FOOTER SECTION                             -->
     <!-- ========================================== -->
-    <footer class="bg-[#5a0609] text-white bg-cover bg-bottom pt-14 pb-8 border-t border-red-900/40"
+    <footer class="bg-brand-900 text-white bg-cover bg-bottom pt-14 pb-8 border-t border-red-900/40"
         style="background-image: url('{{ asset('images/bg-footer.png') }}'); background-repeat: no-repeat;">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/10">
@@ -737,7 +737,7 @@
                 <!-- Col 3: Social Media (3 cols) -->
                 <div class="md:col-span-3 flex md:justify-end">
                     <div
-                        class="bg-black/25 backdrop-blur-sm rounded-2xl p-5 border border-white/10 w-full sm:w-auto min-w-[210px]">
+                        class="bg-black/25 backdrop-blur-sm rounded-2xl p-5 border border-white/10 w-full sm:w-auto min-w-52.5">
                         <h3 class="font-semibold text-white text-sm mb-3.5">Ikuti Kami</h3>
                         <div class="flex items-center gap-3">
                             <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"

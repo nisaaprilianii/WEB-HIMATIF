@@ -26,5 +26,7 @@ class AppServiceProvider extends ServiceProvider
 
         // F1: periode, departemen, divisi. Diperluas ke Sekretaris Umum di F4.
         Gate::define('kelola-organisasi', fn(User $user) => $user->isAdmin() && $user->isAktif());
+
+        Gate::define('kelola-mahasiswa', fn(User $user) => $user->isAdmin() && $user->isAktif());
     }
 }

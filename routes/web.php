@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DepartemenController;
 use App\Http\Controllers\Admin\DivisiController;
+use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\PeriodeController;
 use App\Http\Controllers\AspirasiController;
 use App\Http\Controllers\AuthController;
@@ -42,7 +43,15 @@ Route::prefix('admin')
                 ->parameters(['departemen' => 'departemen']);
             Route::resource('departemen.divisi', DivisiController::class)->only(['store', 'update', 'destroy'])
                 ->parameters(['departemen' => 'departemen', 'divisi' => 'divisi'])
-                ->scoped(['divisi' => 'id']);
+            ->scoped(['divisi' => 'id']);
+        });
+        Route::middleware('can:kelola-mahasiswa')->group(function () {
+            Route::get('mahasiswa/impor', [MahasiswaController::class, 'imporForm'])->name('mahasiswa.impor');
+            Route::post('mahasiswa/impor', [MahasiswaController::class, 'impor'])->name('mahasiswa.impor.store');
+            Route::get('mahasiswa/template', [MahasiswaController::class, 'template'])->name('mahasiswa.template');
+            Route::get('mahasiswa/ekspor', [MahasiswaController::class, 'ekspor'])->name('mahasiswa.ekspor');
+            Route::resource('mahasiswa', MahasiswaController::class)->except('show')
+                ->parameters(['mahasiswa' => 'mahasiswa']);
         });
     });
 

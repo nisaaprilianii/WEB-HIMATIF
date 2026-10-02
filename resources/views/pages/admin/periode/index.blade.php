@@ -11,7 +11,7 @@
         </x-ui.empty-state>
     @else
         <div class="overflow-x-auto rounded-2xl border border-stone-200">
-            <table class="w-full min-w-[640px] text-left text-sm">
+            <table class="w-full min-w-160 text-left text-sm">
                 <thead class="bg-stone-50 text-xs font-bold tracking-wide text-stone-500 uppercase">
                     <tr>
                         <th class="px-5 py-3">Periode</th>
