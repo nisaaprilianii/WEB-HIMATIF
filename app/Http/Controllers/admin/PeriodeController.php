@@ -60,7 +60,10 @@ class PeriodeController extends Controller
             return back()->withErrors(['periode' => 'Periode yang sedang aktif tidak bisa dihapus. Aktifkan periode lain terlebih dahulu.']);
         }
 
-        // TODO (F4): tolak juga bila periode sudah punya data pengurus.
+        if ($periode->pengurus()->exists()) {
+            return back()->withErrors(['periode' => "Periode {$periode->nama} masih punya data BPH. Hapus pengurusnya dulu di menu Data BPH."]);
+        }
+        
         BerkasPublik::hapus($periode->banner);
         $periode->delete();
 

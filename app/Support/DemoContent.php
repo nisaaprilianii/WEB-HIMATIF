@@ -121,7 +121,7 @@ class DemoContent
             [6, 'Pemrograman Web', 'pdf', 4, 'Bapak ...', '10 Feb 2025', '15 MB', 'HTML, CSS, JavaScript, dan dasar pengembangan aplikasi web dengan framework.'],
         ];
 
-        return collect($items)->map(fn (array $m) => [
+        return collect($items)->map(fn(array $m) => [
             'id' => $m[0],
             'title' => $m[1],
             'type' => $m[2],
@@ -135,7 +135,7 @@ class DemoContent
     }
 
     /**
-     * Pengurus inti, key = jabatan (sesuai config('himatif.jabatan_inti')).
+     * Pengurus inti contoh, key = label jabatan. Dipakai bila periode belum punya Data BPH.
      *
      * @return array<string, array{name:string, photo:?string}>
      */
@@ -156,7 +156,7 @@ class DemoContent
      */
     public static function anggotaDepartemen(): array
     {
-        $p = fn (string $name, string $role) => ['name' => $name, 'role' => $role, 'photo' => null];
+        $p = fn(string $name, string $role) => ['name' => $name, 'role' => $role, 'photo' => null];
 
         return [
             'posdm' => [

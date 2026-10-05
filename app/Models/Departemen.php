@@ -42,4 +42,12 @@ class Departemen extends Model
 
         return $disk->url($this->logo);
     }
+
+    /**
+     * @return HasMany<Pengurus, $this>
+     */
+    public function pengurus(): HasMany
+    {
+        return $this->hasMany(Pengurus::class);
+    }
 }

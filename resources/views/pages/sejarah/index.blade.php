@@ -102,9 +102,12 @@
                         @foreach ($departemens as $item)
                             @php($id = $item->id)
                             <button type="button" x-on:click="dept = @js($id)"
-                                x-bind:class="{ 'border-brand-800 ring-2 ring-brand-800': dept ===
-                                    @js($id), 'border-stone-200': dept !==
-                                        @js($id) }"
+                                x-bind:class="{
+                                    'border-brand-800 ring-2 ring-brand-800': dept ===
+                                        @js($id),
+                                    'border-stone-200': dept !==
+                                        @js($id)
+                                }"
                                 x-bind:aria-pressed="dept === @js($id)"
                                 @class([
                                     'group flex flex-col items-center rounded-2xl border bg-white p-5 text-center shadow-sm transition-shadow hover:shadow-md',
@@ -142,18 +145,28 @@
                                 </div>
                             </div>
 
-                            {{-- TODO (F4): $anggota diganti data dari tabel pengurus. --}}
-                            @if ($dataAnggota = $anggota[strtolower($item->kode)] ?? null)
+                            @if ($dataAnggota = $anggota[$item->id] ?? null)
                                 <div class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
                                     @foreach ([$dataAnggota['kadep'], $dataAnggota['sekdep']] as $person)
                                         <div
                                             class="flex items-center gap-4 rounded-xl border border-stone-100 bg-stone-50 p-4">
                                             <span
-                                                class="flex size-14 shrink-0 items-center justify-center rounded-lg bg-stone-200 text-stone-400">
-                                                <x-ui.icon name="user" class="size-7" />
+                                                class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-stone-200 text-stone-400">
+                                                @if (!empty($person['photo']))
+                                                    <img src="{{ asset($person['photo']) }}"
+                                                        alt="{{ $person['name'] }}" class="size-full object-cover"
+                                                        loading="lazy">
+                                                @else
+                                                    <x-ui.icon name="user" class="size-7" />
+                                                @endif
                                             </span>
                                             <div>
-                                                <p class="text-sm font-bold text-stone-900">{{ $person['name'] }}</p>
+                                                <p @class([
+                                                    'text-sm font-bold',
+                                                    'text-stone-900' => $person['name'],
+                                                    'text-stone-400 italic' => !$person['name'],
+                                                ])>
+                                                    {{ $person['name'] ?? 'Belum ditentukan' }}</p>
                                                 <x-ui.badge class="mt-1">{{ $person['role'] }}</x-ui.badge>
                                             </div>
                                         </div>
@@ -166,13 +179,28 @@
                                             <h4 class="mb-5 text-sm font-bold text-brand-800">{{ $divisi['name'] }}
                                             </h4>
                                             <div class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
-                                                <x-card.pengurus size="sm" :person="$divisi['kadiv']" />
+                                                @if ($divisi['kadiv'])
+                                                    <x-card.pengurus size="sm" :person="$divisi['kadiv']" />
+                                                @endif
                                                 @foreach ($divisi['staff'] as $staff)
                                                     <x-card.pengurus size="sm" :person="$staff" />
                                                 @endforeach
                                             </div>
                                         </div>
                                     @endforeach
+
+                                    {{-- Staff departemen yang tidak masuk divisi mana pun --}}
+                                    @if (count($dataAnggota['staff']))
+                                        <div class="rounded-xl border border-stone-100 bg-canvas p-5">
+                                            <h4 class="mb-5 text-sm font-bold text-brand-800">Staff {{ $item->kode }}
+                                            </h4>
+                                            <div class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+                                                @foreach ($dataAnggota['staff'] as $staff)
+                                                    <x-card.pengurus size="sm" :person="$staff" />
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
                                 </div>
                             @else
                                 @if ($item->divisis->isNotEmpty())

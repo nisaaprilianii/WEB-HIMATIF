@@ -17,6 +17,8 @@
         'border-emerald-200' => $variant === 'success' && $dot,
         'bg-blue-50 text-blue-700' => $variant === 'info',
         'border-blue-200' => $variant === 'info' && $dot,
+        'bg-amber-100 text-amber-800' => $variant === 'warning',
+        'border-amber-200' => $variant === 'warning' && $dot,
     ]) }}>
     @if ($dot)
         <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>

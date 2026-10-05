@@ -24,7 +24,8 @@ class PenggunaController extends Controller
         $filter = $request->only(['q', 'role', 'status']);
 
         $penggunas = User::query()
-            ->with('mahasiswa:id,user_id,nim')
+            ->with(['mahasiswa' => fn($q) => $q->select('id', 'user_id', 'nim')
+            ->withExists(['pengurus as bph_aktif' => fn($q) => $q->aktifSekarang()])])
             ->when($filter['q'] ?? null, fn(Builder $q, string $cari) => $q->where(
                 fn(Builder $q) => $q->where('name', 'like', "%{$cari}%")
                     ->orWhere('email', 'like', "%{$cari}%")

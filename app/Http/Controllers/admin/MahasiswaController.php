@@ -38,6 +38,7 @@ class MahasiswaController extends Controller
         return view('pages.admin.mahasiswa.index', [
             'mahasiswas' => Mahasiswa::filter($filter)
                 ->with('user:id,status')
+                ->withExists('pengurus')
                 ->orderByDesc('angkatan')
                 ->orderBy('nama')
                 ->paginate(20)
@@ -118,7 +119,9 @@ class MahasiswaController extends Controller
             return back()->withErrors(['mahasiswa' => "{$mahasiswa->nama} sudah memiliki akun. Nonaktifkan statusnya, jangan dihapus."]);
         }
 
-        // TODO (F4): tolak juga bila mahasiswa tercatat sebagai pengurus.
+        if ($mahasiswa->pengurus()->exists()) {
+            return back()->withErrors(['mahasiswa' => "{$mahasiswa->nama} tercatat di Data BPH, jadi tidak bisa dihapus."]);
+        }
         $mahasiswa->hapusFileSertifikat();
         $mahasiswa->delete();
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BphController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DepartemenController;
 use App\Http\Controllers\Admin\DivisiController;
@@ -49,8 +50,8 @@ Route::middleware('auth')->group(function () {
 });
 
 /*
-| Dashboard admin. `can:akses-dashboard` didefinisikan di AppServiceProvider:
-| hanya role admin/pengurus dengan status aktif.
+| Dashboard admin. Semua Gate (`akses-dashboard`, `kelola-*`) ada di App\Support\HakAkses:
+| admin, atau pengurus aktif di periode aktif (Data BPH).
 */
 Route::prefix('admin')
     ->name('admin.')
@@ -58,7 +59,7 @@ Route::prefix('admin')
     ->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
 
-        // F1 Organisasi — sementara hanya admin (Gate di AppServiceProvider).
+        // F1 Organisasi — admin & Sekretaris Umum (App\Support\HakAkses).
         Route::middleware('can:kelola-organisasi')->group(function () {
             Route::resource('periode', PeriodeController::class)->except('show')
                 ->parameters(['periode' => 'periode']);
@@ -72,7 +73,7 @@ Route::prefix('admin')
                 ->scoped(['divisi' => 'id']);
         });
 
-        // F2 Data Mahasiswa — sementara hanya admin.
+        // F2 Data Mahasiswa — hanya admin.
         Route::middleware('can:kelola-mahasiswa')->group(function () {
             Route::get('mahasiswa/impor', [MahasiswaController::class, 'imporForm'])->name('mahasiswa.impor');
             Route::post('mahasiswa/impor', [MahasiswaController::class, 'impor'])->name('mahasiswa.impor.store');
@@ -84,6 +85,12 @@ Route::prefix('admin')
             // tanpa urutan ini /mahasiswa/impor akan dianggap mahasiswa ber-ID "impor".
             Route::resource('mahasiswa', MahasiswaController::class)
                 ->parameters(['mahasiswa' => 'mahasiswa']);
+        });
+
+        // F4 Data BPH — admin, Ketua, Wakil Ketua, Sekretaris Umum (lihat App\Support\HakAkses).
+        Route::middleware('can:kelola-bph')->group(function () {
+            Route::get('bph/cari-mahasiswa', [BphController::class, 'cariMahasiswa'])->name('bph.cari-mahasiswa');
+            Route::resource('bph', BphController::class)->parameters(['bph' => 'pengurus']);
         });
 
         // F3 Pengguna (akun login) — hanya admin.

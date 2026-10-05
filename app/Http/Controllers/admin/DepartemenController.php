@@ -54,7 +54,9 @@ class DepartemenController extends Controller
 
     public function destroy(Departemen $departemen): RedirectResponse
     {
-        // TODO (F4): tolak bila departemen masih punya pengurus.
+        if ($departemen->pengurus()->exists()) {
+            return back()->withErrors(['departemen' => "Departemen {$departemen->kode} masih punya pengurus (termasuk periode lama). Pindahkan atau hapus pengurusnya dulu."]);
+        }
         BerkasPublik::hapus($departemen->logo);
         $departemen->delete(); // divisi ikut terhapus (cascadeOnDelete)
 

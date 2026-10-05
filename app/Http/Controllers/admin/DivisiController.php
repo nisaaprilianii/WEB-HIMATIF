@@ -35,6 +35,9 @@ class DivisiController extends Controller
 
     public function destroy(Departemen $departemen, Divisi $divisi): RedirectResponse
     {
+        if ($divisi->pengurus()->exists()) {
+            return back()->withErrors(['divisi' => "{$divisi->nama} masih punya pengurus. Pindahkan pengurusnya ke divisi lain dulu."]);
+        }
         $divisi->delete();
 
         return back()->with('status', "{$divisi->nama} dihapus.");

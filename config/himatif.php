@@ -59,7 +59,7 @@ return [
         ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'admin.dashboard'],
         ['group' => 'Data', 'items' => [
             ['label' => 'Data Mahasiswa', 'icon' => 'user-group', 'route' => 'admin.mahasiswa.index', 'can' => 'kelola-mahasiswa'],
-            ['label' => 'Data BPH', 'icon' => 'users', 'route' => null],
+            ['label' => 'Data BPH', 'icon' => 'users', 'route' => 'admin.bph.index', 'can' => 'kelola-bph'],
             ['label' => 'Departemen', 'icon' => 'squares', 'route' => 'admin.departemen.index', 'can' => 'kelola-organisasi'],
             ['label' => 'Pengguna', 'icon' => 'user', 'route' => 'admin.pengguna.index', 'can' => 'kelola-pengguna'],
         ]],

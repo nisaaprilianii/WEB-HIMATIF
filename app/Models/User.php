@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
+    /** @use HasFactory */
     use HasFactory, Notifiable;
 
     /**
@@ -33,11 +32,6 @@ class User extends Authenticatable
         ];
     }
 
-    public function isAdmin(): bool
-    {
-        return $this->role === UserRole::Admin;
-    }
-
     /**
      * Data induk mahasiswa yang terhubung dengan akun ini (null untuk admin tanpa NIM).
      *
@@ -48,17 +42,34 @@ class User extends Authenticatable
         return $this->hasOne(Mahasiswa::class);
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
     public function isAktif(): bool
     {
         return $this->status === UserStatus::Aktif;
     }
 
     /**
-     * Boleh membuka dashboard admin: role admin/pengurus DAN akunnya aktif.
-     * Cakupan per departemen ditambahkan di F4 (Data BPH).
+     * Jabatan BPH akun ini di periode AKTIF (null bila bukan pengurus / sudah tidak aktif).
+     * once(): query hanya jalan sekali per request walau dipanggil di banyak Gate & view.
+     */
+    public function pengurusAktif(): ?Pengurus
+    {
+        return once(fn() => Pengurus::aktifSekarang()
+            ->whereRelation('mahasiswa', 'user_id', $this->id)
+            ->with(['departemen', 'divisi'])
+            ->first());
+    }
+
+    /**
+     * Boleh membuka dashboard admin: akun aktif DAN (admin ATAU pengurus aktif periode ini).
+     * Begitu periode berganti, pengurus lama otomatis kehilangan akses.
      */
     public function bisaAksesDashboard(): bool
     {
-        return $this->isAktif() && $this->role->bisaAksesDashboard();
+        return $this->isAktif() && ($this->isAdmin() || $this->pengurusAktif() !== null);
     }
 }

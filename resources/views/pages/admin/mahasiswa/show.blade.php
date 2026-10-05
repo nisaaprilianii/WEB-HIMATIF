@@ -19,7 +19,7 @@
             </div>
         </div>
         <div class="flex shrink-0 gap-2">
-            @unless ($mahasiswa->user_id)
+            @unless ($mahasiswa->user_id || $mahasiswa->pengurus()->exists())
                 <form method="POST" action="{{ route('admin.mahasiswa.destroy', $mahasiswa) }}"
                     onsubmit="return confirm(@js('Hapus ' . $mahasiswa->nama . ' (' . $mahasiswa->nim . ')?'))">
                     @csrf @method('DELETE')

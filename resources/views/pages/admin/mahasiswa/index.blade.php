@@ -120,7 +120,7 @@
                                             Detail</x-admin.action-menu.item>
                                         <x-admin.action-menu.item :href="route('admin.mahasiswa.edit', $mahasiswa)" icon="pencil">Edit
                                             Data</x-admin.action-menu.item>
-                                        @unless ($mahasiswa->user_id)
+                                        @unless ($mahasiswa->user_id || $mahasiswa->pengurus_exists)
                                             <x-admin.action-menu.item delete :href="route('admin.mahasiswa.destroy', $mahasiswa)" icon="trash"
                                                 :confirm="'Hapus ' . $mahasiswa->nama . ' (' . $mahasiswa->nim . ')?'">Hapus Data</x-admin.action-menu.item>
                                         @endunless

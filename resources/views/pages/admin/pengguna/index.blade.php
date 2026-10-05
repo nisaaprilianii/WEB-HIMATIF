@@ -78,7 +78,11 @@
                                 <td class="px-5 py-3.5 text-stone-700 tabular-nums">
                                     {{ $pengguna->mahasiswa?->nim ?? '–' }}</td>
                                 <td class="px-5 py-3.5"><x-ui.badge
-                                        :variant="$pengguna->role === UserRole::Mahasiswa ? 'neutral' : 'soft'">{{ $pengguna->role->label() }}</x-ui.badge></td>
+                                        :variant="$pengguna->role === UserRole::Mahasiswa ? 'neutral' : 'soft'">{{ $pengguna->role->label() }}</x-ui.badge>
+                                    @if ($pengguna->mahasiswa?->bph_aktif)
+                                        <x-ui.badge variant="info">BPH</x-ui.badge>
+                                    @endif
+                                </td>
                                 <td class="px-5 py-3.5"><x-ui.badge dot
                                         :variant="$badgeStatus[$pengguna->status->value]">{{ $pengguna->status->label() }}</x-ui.badge></td>
                                 <td class="px-5 py-3.5 text-stone-600">
