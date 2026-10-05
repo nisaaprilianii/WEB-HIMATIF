@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Enums\StatusMahasiswa;
 use App\Models\Mahasiswa;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -45,13 +44,15 @@ class MahasiswaRequest extends FormRequest
                 $buatAkun ? Rule::unique('users', 'email') : null,
             ]),
             'whatsapp' => ['nullable', 'regex:/^[0-9]{9,15}$/'],
-            'status' => ['required', Rule::enum(StatusMahasiswa::class)],
 
-            // Bagian "Data Akun" & "Verifikasi Keanggotaan" — wajib hanya bila membuat akun.
+            // "Data Akun" — wajib hanya bila membuat akun.
             'buat_akun' => ['boolean'],
             'password' => [Rule::requiredIf($buatAkun), 'nullable', 'confirmed', Password::min(8)],
-            'sertifikat' => [Rule::requiredIf($buatAkun), 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'persetujuan' => [$buatAkun ? 'accepted' : 'nullable'],
+
+            // "Verifikasi Keanggotaan" — opsional. Diunggah admin = langsung Anggota Aktif,
+            // jadi admin wajib menyatakan sudah memeriksanya.
+            'sertifikat' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'persetujuan' => [$this->hasFile('sertifikat') ? 'accepted' : 'nullable'],
         ];
     }
 
@@ -64,8 +65,7 @@ class MahasiswaRequest extends FormRequest
             'nim.unique' => 'NIM ini sudah terdaftar.',
             'email.unique' => 'Email ini sudah dipakai akun lain.',
             'whatsapp.regex' => 'Nomor WhatsApp harus 9–15 digit angka.',
-            'sertifikat.required' => 'Sertifikat PEKMAT wajib dilampirkan untuk membuat akun.',
-            'persetujuan.accepted' => 'Centang pernyataan bahwa data dan sertifikat benar.',
+            'persetujuan.accepted' => 'Centang pernyataan bahwa sertifikat sudah Anda periksa.',
         ];
     }
 

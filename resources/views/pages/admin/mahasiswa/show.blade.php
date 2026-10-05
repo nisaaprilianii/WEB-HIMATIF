@@ -1,4 +1,10 @@
-@php($statusAkun = $mahasiswa->statusAkun())
+@php
+    use App\Enums\StatusSertifikat;
+
+    $statusAkun = $mahasiswa->statusAkun();
+    $keterangan = $mahasiswa->keterangan();
+    $sertifikat = $mahasiswa->sertifikat_status;
+@endphp
 
 <x-layouts.admin :title="$mahasiswa->nama">
     <div class="mb-8 flex flex-col justify-between gap-4 border-b border-stone-100 pb-6 sm:flex-row sm:items-center">
@@ -33,7 +39,7 @@
             </span>
             <p class="text-lg font-bold text-stone-900">{{ $mahasiswa->nama }}</p>
             <p class="mb-3 text-sm text-stone-500 tabular-nums">{{ $mahasiswa->nim }}</p>
-            <x-ui.badge dot :variant="$mahasiswa->status->badge()">{{ $mahasiswa->status->label() }}</x-ui.badge>
+            <x-ui.badge dot :variant="$keterangan['badge']">{{ $keterangan['label'] }}</x-ui.badge>
         </div>
 
         <div class="space-y-6">
@@ -67,23 +73,73 @@
                         </dd>
                     </div>
                     <div class="flex items-center justify-between gap-4">
-                        <dt class="text-stone-600">Sertifikat PEKMAT</dt>
-                        <dd>
-                            @if ($mahasiswa->punyaSertifikat())
-                                <a href="{{ route('admin.mahasiswa.sertifikat', $mahasiswa) }}" target="_blank"
-                                    class="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline">
-                                    <x-ui.icon name="eye" class="size-4" /> Lihat sertifikat
-                                </a>
-                            @else
-                                <x-ui.badge variant="neutral">Belum ada</x-ui.badge>
-                            @endif
-                        </dd>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
                         <dt class="text-stone-600">Terdaftar di sistem</dt>
                         <dd class="text-stone-900">{{ $mahasiswa->created_at->translatedFormat('d F Y') }}</dd>
                     </div>
                 </dl>
+            </x-admin.card>
+
+            <x-admin.card title="Sertifikat PEKMAT"
+                subtitle="Disetujui = Anggota Aktif. Belum ada / menunggu / ditolak = Mahasiswa TIF.">
+                @if (!$mahasiswa->punyaSertifikat())
+                    <p class="text-sm text-stone-600">
+                        Belum ada sertifikat. Mahasiswa bisa mengunggahnya dari halaman <strong>Profil Saya</strong>,
+                        atau admin mengunggahnya lewat <a href="{{ route('admin.mahasiswa.edit', $mahasiswa) }}"
+                            class="font-semibold text-brand-700 underline">Edit Data</a>.
+                    </p>
+                @else
+                    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-sm">
+                            <x-ui.badge dot :variant="$sertifikat->badge()">{{ $sertifikat->label() }}</x-ui.badge>
+                            @if ($mahasiswa->sertifikat_diverifikasi_at)
+                                <p class="mt-1.5 text-xs text-stone-500">
+                                    oleh {{ $mahasiswa->verifikator?->name ?? 'akun yang sudah dihapus' }} ·
+                                    {{ $mahasiswa->sertifikat_diverifikasi_at->translatedFormat('d F Y, H:i') }}
+                                </p>
+                            @endif
+                        </div>
+                        <x-ui.button :href="route('admin.mahasiswa.sertifikat', $mahasiswa)" target="_blank" variant="outline" size="sm"
+                            icon="eye">Lihat File</x-ui.button>
+                    </div>
+
+                    @if ($sertifikat === StatusSertifikat::Ditolak && $mahasiswa->sertifikat_catatan)
+                        <p class="mb-5 rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">
+                            <span class="font-semibold">Alasan ditolak:</span> {{ $mahasiswa->sertifikat_catatan }}
+                        </p>
+                    @endif
+
+                    <div class="flex flex-wrap items-start gap-3 border-t border-stone-100 pt-5">
+                        @unless ($sertifikat === StatusSertifikat::Disetujui)
+                            <form method="POST" action="{{ route('admin.mahasiswa.verifikasi', $mahasiswa) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="keputusan" value="setujui">
+                                <x-ui.button type="submit" size="sm" icon="check-circle">Setujui
+                                    Sertifikat</x-ui.button>
+                            </form>
+                        @endunless
+
+                        @unless ($sertifikat === StatusSertifikat::Ditolak)
+                            {{-- <details> = buka-tutup tanpa JavaScript --}}
+                            <details class="group w-full sm:w-auto sm:flex-1" @if ($errors->has('catatan')) open @endif>
+                                <summary
+                                    class="inline-flex cursor-pointer list-none items-center gap-2 rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+                                    <x-ui.icon name="x" class="size-4" />
+                                    {{ $sertifikat === StatusSertifikat::Disetujui ? 'Cabut Persetujuan' : 'Tolak Sertifikat' }}
+                                </summary>
+                                <form method="POST" action="{{ route('admin.mahasiswa.verifikasi', $mahasiswa) }}"
+                                    class="mt-3 space-y-3">
+                                    @csrf @method('PATCH')
+                                    <input type="hidden" name="keputusan" value="tolak">
+                                    <x-form.textarea name="catatan" label="Alasan" rows="2" maxlength="255" required
+                                        placeholder="Contoh: file buram, nama di sertifikat berbeda, bukan sertifikat PEKMAT" />
+                                    <button type="submit"
+                                        class="rounded-xl bg-red-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-800">Simpan
+                                        Penolakan</button>
+                                </form>
+                            </details>
+                        @endunless
+                    </div>
+                @endif
             </x-admin.card>
         </div>
     </div>

@@ -10,30 +10,39 @@ use Illuminate\Validation\Rule;
 class AspirasiController extends Controller
 {
     /**
-     * Tampilkan halaman Aspirasi HIMATIF.
+     * Halaman Aspirasi. Tamu boleh melihat, tapi form hanya untuk yang sudah login.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('pages.aspirasi.index', [
             'jenisAspirasi' => config('himatif.jenis_aspirasi'),
+            'mahasiswa' => $request->user()?->mahasiswa,
         ]);
     }
 
     /**
-     * Simpan aspirasi mahasiswa.
+     * Simpan aspirasi (wajib login — lihat routes/web.php).
+     * Identitas mahasiswa diambil dari akun, bukan dari input, agar tidak bisa dipalsukan.
      */
     public function store(Request $request): RedirectResponse
     {
+        $mahasiswa = $request->user()->mahasiswa;
+
         $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'nim' => ['required', 'string', 'max:50'],
-            'kelas' => ['required', 'string', 'max:100'],
+            // Akun tanpa data mahasiswa (mis. admin) tetap mengisi identitas manual.
+            'nama' => [Rule::requiredIf(! $mahasiswa), 'nullable', 'string', 'max:255'],
+            'nim' => [Rule::requiredIf(! $mahasiswa), 'nullable', 'string', 'max:50'],
+            'kelas' => [Rule::requiredIf(! $mahasiswa), 'nullable', 'string', 'max:100'],
             'jenis_aspirasi' => ['required', Rule::in(array_keys(config('himatif.jenis_aspirasi')))],
             'judul_aspirasi' => ['required', 'string', 'max:255'],
             'isi_aspirasi' => ['required', 'string', 'max:5000'],
         ]);
 
-        // TODO: simpan $validated ke tabel aspirasi (belum ada model/migration).
+        if ($mahasiswa) {
+            $validated = array_merge($validated, $mahasiswa->only(['nama', 'nim', 'kelas']));
+        }
+
+        // TODO (modul Aspirasi): simpan $validated + user_id ke tabel aspirasi.
         // Saat ini data BELUM tersimpan ke mana pun.
 
         return redirect()

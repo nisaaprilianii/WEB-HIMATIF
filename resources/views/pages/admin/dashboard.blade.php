@@ -20,9 +20,24 @@
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <x-admin.panel title="Perlu Perhatian" icon="bell">
-            <x-ui.empty-state compact icon="check-circle" class="border-none bg-stone-50"
-                title="Belum ada yang perlu ditindaklanjuti"
-                message="Materi draft, aspirasi baru, rapat hari ini, dan absensi yang menunggu verifikasi akan muncul di sini." />
+            @forelse ($perhatian as $item)
+                <a href="{{ $item['href'] }}"
+                    class="mb-3 flex items-center gap-4 rounded-xl border border-brand-200 bg-brand-50 p-4 transition-colors last:mb-0 hover:bg-brand-100">
+                    <span
+                        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white">
+                        <x-ui.icon :name="$item['icon']" class="size-5" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-bold text-stone-900">{{ $item['title'] }}</span>
+                        <span class="block text-xs text-stone-600">{{ $item['text'] }}</span>
+                    </span>
+                    <x-ui.icon name="chevron-right" class="size-5 text-brand-700" />
+                </a>
+            @empty
+                <x-ui.empty-state compact icon="check-circle" class="border-none bg-stone-50"
+                    title="Belum ada yang perlu ditindaklanjuti"
+                    message="Sertifikat PEKMAT, aspirasi baru, rapat hari ini, dan absensi yang menunggu verifikasi akan muncul di sini." />
+            @endforelse
         </x-admin.panel>
 
         <x-admin.panel title="Kegiatan Terdekat" icon="calendar">

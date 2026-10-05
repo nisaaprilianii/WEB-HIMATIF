@@ -54,15 +54,37 @@
 
         <div class="hidden items-center gap-3 md:flex">
             @auth
-                @can('akses-dashboard')
-                    <x-ui.button :href="route('admin.dashboard')" variant="ghost" size="sm" icon="squares">Dashboard</x-ui.button>
-                @else
-                    <span class="text-sm font-medium text-white/90">{{ auth()->user()->name }}</span>
-                @endcan
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <x-ui.button type="submit" variant="light" size="sm" icon="logout">Keluar</x-ui.button>
-                </form>
+                {{-- Menu akun --}}
+                <div class="relative" x-data="{ akun: false }" x-on:click.outside="akun = false"
+                    x-on:keydown.escape="akun = false">
+                    <button type="button" x-on:click="akun = !akun" x-bind:aria-expanded="akun"
+                        class="flex items-center gap-2 rounded-full border border-white/40 bg-white/5 py-1.5 pr-3 pl-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15">
+                        <span
+                            class="flex size-7 items-center justify-center rounded-full bg-white text-brand-800"><x-ui.icon
+                                name="user" class="size-4" /></span>
+                        <span class="max-w-36 truncate">{{ str(auth()->user()->name)->before(' ') }}</span>
+                        <x-ui.icon name="chevron-down" class="size-4" />
+                    </button>
+                    <div x-show="akun" x-cloak x-transition.opacity.duration.150ms
+                        class="absolute right-0 mt-3 w-56 rounded-xl border border-stone-100 bg-white py-2 text-sm text-stone-800 shadow-xl">
+                        <p class="truncate border-b border-stone-100 px-4 pt-1 pb-2.5 text-xs text-stone-500">
+                            {{ auth()->user()->email }}</p>
+                        @can('akses-dashboard')
+                            <a href="{{ route('admin.dashboard') }}"
+                                class="flex items-center gap-2.5 px-4 py-2 hover:bg-brand-50 hover:text-brand-800"><x-ui.icon
+                                    name="squares" class="size-4" /> Dashboard</a>
+                        @endcan
+                        <a href="{{ route('profil.show') }}"
+                            class="flex items-center gap-2.5 px-4 py-2 hover:bg-brand-50 hover:text-brand-800"><x-ui.icon
+                                name="user" class="size-4" /> Profil Saya</a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit"
+                                class="flex w-full items-center gap-2.5 px-4 py-2 text-left hover:bg-brand-50 hover:text-brand-800"><x-ui.icon
+                                    name="logout" class="size-4" /> Keluar</button>
+                        </form>
+                    </div>
+                </div>
             @else
                 <x-ui.button :href="route('login')" variant="light" size="sm" class="px-6 py-2 text-sm">Masuk</x-ui.button>
             @endauth
@@ -98,6 +120,7 @@
                 @can('akses-dashboard')
                     <x-ui.button :href="route('admin.dashboard')" variant="ghost" class="mb-2 w-full">Dashboard</x-ui.button>
                 @endcan
+                <x-ui.button :href="route('profil.show')" variant="ghost" icon="user" class="mb-2 w-full">Profil Saya</x-ui.button>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <x-ui.button type="submit" variant="light" class="w-full">Keluar</x-ui.button>

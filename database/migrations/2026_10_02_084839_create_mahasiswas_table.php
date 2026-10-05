@@ -4,6 +4,12 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Tabel mahasiswa.
+ *
+ * Keterangan mahasiswa tidak diisi manual, tetapi DITURUNKAN dari sertifikat PEKMAT:
+ *   sertifikat disetujui admin → "Anggota Aktif", selain itu → "Mahasiswa TIF".
+ */
 return new class extends Migration
 {
     public function up(): void
@@ -16,10 +22,18 @@ return new class extends Migration
             $table->string('kelas', 30)->nullable();
             $table->string('email')->nullable();
             $table->string('whatsapp', 20)->nullable();
-            $table->string('status', 20)->default('aktif')->index();
+
+            // Sertifikat PEKMAT beserta status verifikasinya.
             $table->string('sertifikat_pekmat')->nullable();
-            // Terisi saat pendaftaran akun disetujui (F3). Satu mahasiswa = maksimal satu akun.
+            $table->string('sertifikat_status', 20)->nullable()->index();
+            $table->string('sertifikat_catatan')->nullable();
+            $table->foreignId('sertifikat_diverifikasi_oleh')->nullable()
+                ->constrained('users')->nullOnDelete();
+            $table->timestamp('sertifikat_diverifikasi_at')->nullable();
+
+            // Terisi saat pendaftaran akun disetujui. Satu mahasiswa = maksimal satu akun.
             $table->foreignId('user_id')->nullable()->unique()->constrained()->nullOnDelete();
+
             $table->timestamps();
         });
     }

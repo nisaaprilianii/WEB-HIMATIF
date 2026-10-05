@@ -28,5 +28,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('kelola-organisasi', fn(User $user) => $user->isAdmin() && $user->isAktif());
 
         Gate::define('kelola-mahasiswa', fn(User $user) => $user->isAdmin() && $user->isAktif());
+
+        // F3: akun login (role & status) — hanya admin.
+        Gate::define('kelola-pengguna', fn(User $user) => $user->isAdmin() && $user->isAktif());
     }
 }

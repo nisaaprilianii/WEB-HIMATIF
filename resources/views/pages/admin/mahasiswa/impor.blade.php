@@ -68,14 +68,15 @@
                         class="font-semibold text-brand-700 underline">Unduh template Excel</a>, atau pakai file sendiri
                     dengan baris pertama berisi nama kolom.</li>
                 <li>Kolom wajib: <strong>NIM</strong>, <strong>Nama</strong>, <strong>Angkatan</strong>. Opsional:
-                    Kelas, Email, WhatsApp, Status.</li>
+                    Kelas, Email, WhatsApp.</li>
                 <li>Nama kolom fleksibel: "Nama Lengkap", "No WA", "Tahun Masuk" juga dikenali.</li>
-                <li>Status: <code>aktif</code>, <code>cuti</code>, <code>lulus</code>, atau <code>nonaktif</code>.
-                    Kosong = aktif.</li>
+                <li>Kolom Status/Keterangan <strong>diabaikan</strong>: "Anggota Aktif" hanya didapat lewat verifikasi
+                    sertifikat PEKMAT.</li>
                 <li><strong>NIM yang sudah ada akan diperbarui</strong>, bukan diduplikasi. Kolom yang tidak ada di file
                     tidak mengubah data lama.</li>
                 <li>Nomor WA seperti <code>+62 812-3456-7890</code> otomatis dirapikan menjadi
-                    <code>081234567890</code>.</li>
+                    <code>081234567890</code>.
+                </li>
             </ol>
         </x-admin.card>
     </div>

@@ -56,7 +56,7 @@ return [
     | `can` (opsional) = nama Gate; menu disembunyikan bila user tidak berhak.
     */
     'admin_nav' => [
-        ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'admin.dashboard'],
+        ['label' => 'Pengguna', 'icon' => 'user', 'route' => 'admin.pengguna.index', 'can' => 'kelola-pengguna'],
         ['group' => 'Data', 'items' => [
             ['label' => 'Data Mahasiswa', 'icon' => 'user-group', 'route' => 'admin.mahasiswa.index', 'can' => 'kelola-mahasiswa'],
             ['label' => 'Data BPH', 'icon' => 'users', 'route' => null],

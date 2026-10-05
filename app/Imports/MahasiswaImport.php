@@ -2,14 +2,12 @@
 
 namespace App\Imports;
 
-use App\Enums\StatusMahasiswa;
 use App\Models\Mahasiswa;
 use App\Support\Spreadsheet\SpreadsheetReader;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -18,8 +16,10 @@ use Illuminate\Validation\ValidationException;
  * - Baris pertama yang terisi = header. Nama kolom fleksibel (lihat ALIASES).
  * - NIM yang sudah ada → DIPERBARUI, NIM baru → DITAMBAHKAN.
  * - Baris tidak valid DILEWATI dan dilaporkan; baris valid tetap masuk.
- * - Kolom yang tidak ada di file tidak menimpa data lama (mis. tanpa kolom status,
- *   status mahasiswa yang sudah ada tidak berubah).
+ * - Kolom yang tidak ada di file tidak menimpa data lama (mis. tanpa kolom kelas,
+ *   kelas mahasiswa yang sudah ada tidak berubah).
+ * - Kolom lain (mis. "Status"/"Keterangan" dari file lama) DIABAIKAN: keterangan
+ *   Anggota Aktif hanya bisa didapat lewat verifikasi sertifikat PEKMAT.
  */
 class MahasiswaImport
 {
@@ -35,7 +35,6 @@ class MahasiswaImport
         'kelas' => ['kelas'],
         'email' => ['email', 'e_mail', 'surel'],
         'whatsapp' => ['whatsapp', 'no_wa', 'nomor_wa', 'wa', 'no_hp', 'nomor_whatsapp', 'no_whatsapp', 'hp'],
-        'status' => ['status'],
     ];
 
     /** @var list<array{baris:int, pesan:string}> */
@@ -63,10 +62,8 @@ class MahasiswaImport
                 'kelas' => ['nullable', 'string', 'max:30'],
                 'email' => ['nullable', 'email', 'max:255'],
                 'whatsapp' => ['nullable', 'regex:/^[0-9]{9,15}$/'],
-                'status' => ['nullable', Rule::enum(StatusMahasiswa::class)],
             ], [
                 'whatsapp.regex' => 'Nomor WhatsApp harus 9–15 digit.',
-                'status.enum' => 'Status harus salah satu dari: ' . implode(', ', array_keys(StatusMahasiswa::options())) . '.',
             ]);
 
             if ($validator->fails()) {
@@ -170,8 +167,6 @@ class MahasiswaImport
             $whatsapp = preg_match('/^8\d+$/', $whatsapp) ? '0' . $whatsapp : $whatsapp; // 812… (nol hilang di Excel)
         }
 
-        $status = $ambil('status');
-
         return [
             'nim' => preg_replace('/\s+/', '', ltrim((string) $ambil('nim'), "'")),
             'nama' => preg_replace('/\s+/', ' ', (string) $ambil('nama')),
@@ -179,7 +174,6 @@ class MahasiswaImport
             'kelas' => $ambil('kelas') ?: null,
             'email' => $ambil('email') ? Str::lower($ambil('email')) : null,
             'whatsapp' => $whatsapp ?: null,
-            'status' => $status ? Str::lower($status) : null,
         ];
     }
 
@@ -198,7 +192,7 @@ class MahasiswaImport
 
         // Hanya kolom yang ADA di file yang boleh menimpa data lama.
         $diperbarui = array_values(array_intersect(
-            ['nama', 'angkatan', 'kelas', 'email', 'whatsapp', 'status'],
+            ['nama', 'angkatan', 'kelas', 'email', 'whatsapp'],
             array_keys($kolom),
         ));
         $sekarang = now();
@@ -210,7 +204,6 @@ class MahasiswaImport
             'kelas' => $data['kelas'],
             'email' => $data['email'],
             'whatsapp' => $data['whatsapp'],
-            'status' => $data['status'] ?? StatusMahasiswa::Aktif->value,
             'created_at' => $sekarang,
             'updated_at' => $sekarang,
         ], $valid);

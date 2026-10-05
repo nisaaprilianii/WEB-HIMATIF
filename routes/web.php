@@ -4,31 +4,49 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DepartemenController;
 use App\Http\Controllers\Admin\DivisiController;
 use App\Http\Controllers\Admin\MahasiswaController;
+use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PeriodeController;
 use App\Http\Controllers\AspirasiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MateriController;
+use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\SejarahController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+// Daftar berita & materi + halaman aspirasi: boleh dilihat tamu.
 Route::get('/berita', [BeritaController::class, 'index'])->name('berita.index');
 Route::get('/sejarah', [SejarahController::class, 'index'])->name('sejarah.index');
 Route::get('/materi', [MateriController::class, 'index'])->name('materi.index');
 Route::get('/aspirasi', [AspirasiController::class, 'index'])->name('aspirasi.index');
-Route::post('/aspirasi', [AspirasiController::class, 'store'])->name('aspirasi.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
     Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.store');
 });
 
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+/*
+| Wajib login. Tamu yang membuka link ini diarahkan ke /login, lalu
+| dikembalikan ke halaman semula setelah berhasil masuk (redirect()->intended()).
+*/
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/berita/{berita}', [BeritaController::class, 'show'])->whereNumber('berita')->name('berita.show');
+    Route::get('/materi/{materi}', [MateriController::class, 'show'])->whereNumber('materi')->name('materi.show');
+    Route::post('/aspirasi', [AspirasiController::class, 'store'])->name('aspirasi.store');
+
+    Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
+    Route::patch('/profil', [ProfilController::class, 'update'])->name('profil.update');
+    Route::get('/profil/sertifikat', [ProfilController::class, 'lihatSertifikat'])->name('profil.sertifikat');
+    Route::post('/profil/sertifikat', [ProfilController::class, 'unggahSertifikat'])->name('profil.sertifikat.store');
+    Route::put('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');
+});
 
 /*
 | Dashboard admin. `can:akses-dashboard` didefinisikan di AppServiceProvider:
@@ -61,9 +79,16 @@ Route::prefix('admin')
             Route::get('mahasiswa/template', [MahasiswaController::class, 'template'])->name('mahasiswa.template');
             Route::get('mahasiswa/ekspor', [MahasiswaController::class, 'ekspor'])->name('mahasiswa.ekspor');
             Route::get('mahasiswa/{mahasiswa}/sertifikat', [MahasiswaController::class, 'sertifikat'])->name('mahasiswa.sertifikat');
+            Route::patch('mahasiswa/{mahasiswa}/verifikasi', [MahasiswaController::class, 'verifikasi'])->name('mahasiswa.verifikasi');
             // Route khusus di atas WAJIB sebelum resource: sekarang `show` aktif,
             // tanpa urutan ini /mahasiswa/impor akan dianggap mahasiswa ber-ID "impor".
             Route::resource('mahasiswa', MahasiswaController::class)
                 ->parameters(['mahasiswa' => 'mahasiswa']);
+        });
+
+        // F3 Pengguna (akun login) — hanya admin.
+        Route::middleware('can:kelola-pengguna')->group(function () {
+            Route::resource('pengguna', PenggunaController::class)->only(['index', 'edit', 'update'])
+                ->parameters(['pengguna' => 'pengguna']);
         });
     });

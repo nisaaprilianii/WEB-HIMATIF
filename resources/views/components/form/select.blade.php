@@ -1,9 +1,17 @@
 {{-- Select. $options: [value => label]. --}}
-@props(['name', 'label' => null, 'options' => [], 'placeholder' => null, 'required' => false, 'value' => null])
+@props([
+    'name',
+    'label' => null,
+    'options' => [],
+    'placeholder' => null,
+    'required' => false,
+    'value' => null,
+    'hint' => null,
+])
 
 @php($current = old($name, $value))
 
-<x-form.field :name="$name" :label="$label" :required="$required">
+<x-form.field :name="$name" :label="$label" :required="$required" :hint="$hint">
     <div class="relative">
         <select id="{{ $name }}" name="{{ $name }}" @required($required)
             @if ($errors->has($name)) aria-invalid="true" @endif

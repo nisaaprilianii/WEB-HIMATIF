@@ -35,6 +35,10 @@
         <div x-show="open" x-cloak x-transition.opacity
             class="absolute top-16 right-5 z-40 w-48 rounded-xl border border-stone-100 bg-white py-2 text-sm text-stone-800 shadow-xl">
             <a href="{{ route('home') }}" class="block px-4 py-2 hover:bg-brand-50 sm:hidden">Lihat Situs</a>
+            <a href="{{ route('profil.show') }}"
+                class="flex items-center gap-2 px-4 py-2 hover:bg-brand-50 hover:text-brand-800">
+                <x-ui.icon name="user" class="size-4" /> Profil Saya
+            </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit"

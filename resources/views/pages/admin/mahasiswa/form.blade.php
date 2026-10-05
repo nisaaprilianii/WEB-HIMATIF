@@ -1,6 +1,4 @@
 @php
-    use App\Enums\StatusMahasiswa;
-
     $baru = !$mahasiswa->exists;
     $punyaAkun = (bool) $mahasiswa->user_id;
     $statusAkun = $mahasiswa->statusAkun();
@@ -13,8 +11,8 @@
         'kelas' => old('kelas', $mahasiswa->kelas),
         'email' => old('email', $mahasiswa->email),
         'whatsapp' => old('whatsapp', $mahasiswa->whatsapp),
-        'status' => old('status', $mahasiswa->status?->value),
         'buatAkun' => (bool) old('buat_akun', false),
+        'anggotaAktif' => $mahasiswa->isAnggotaAktif(),
         'namaFile' => '',
     ];
 @endphp
@@ -66,8 +64,6 @@
                         :value="$mahasiswa->email" x-model="email" hint="Wajib bila membuat akun; dipakai untuk login." />
                     <x-form.input type="tel" name="whatsapp" label="No. WhatsApp" placeholder="081234567890"
                         :value="$mahasiswa->whatsapp" x-model="whatsapp" />
-                    <x-form.select name="status" label="Status Keanggotaan" :options="StatusMahasiswa::options()" :value="$mahasiswa->status?->value"
-                        x-model="status" required />
                 </div>
             </section>
 
@@ -91,8 +87,8 @@
                             class="mt-0.5 size-4 shrink-0 rounded border-stone-300 accent-brand-800">
                         <span>
                             <span class="block text-sm font-semibold text-stone-900">Buatkan akun login sekarang</span>
-                            <span class="block text-xs text-stone-500">Akun langsung aktif. Email, password, dan
-                                sertifikat PEKMAT menjadi wajib.</span>
+                            <span class="block text-xs text-stone-500">Akun langsung aktif. Email dan password menjadi
+                                wajib.</span>
                         </span>
                     </label>
 
@@ -107,7 +103,8 @@
 
             {{-- 3. Verifikasi keanggotaan --}}
             <section>
-                <x-admin.form-section title="Verifikasi Keanggotaan" />
+                <x-admin.form-section title="Verifikasi Keanggotaan"
+                    subtitle="Opsional. Sertifikat yang diunggah admin langsung disetujui → keterangan menjadi Anggota Aktif." />
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <label for="sertifikat" @class([
@@ -149,18 +146,15 @@
                     <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
                 @enderror
 
-                @unless ($punyaAkun)
-                    <label x-show="buatAkun"
-                        class="mt-5 flex cursor-pointer items-start gap-2.5 text-xs leading-snug text-stone-800">
-                        <input type="checkbox" name="persetujuan" value="1" @checked(old('persetujuan'))
-                            class="mt-0.5 size-4 shrink-0 rounded border-stone-300 accent-brand-800">
-                        Saya menyatakan bahwa data yang saya masukkan benar dan sertifikat PEKMAT yang dilampirkan merupakan
-                        milik mahasiswa ini.
-                    </label>
-                    @error('persetujuan')
-                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endunless
+                <label x-show="namaFile" x-cloak
+                    class="mt-5 flex cursor-pointer items-start gap-2.5 text-xs leading-snug text-stone-800">
+                    <input type="checkbox" name="persetujuan" value="1" @checked(old('persetujuan'))
+                        class="mt-0.5 size-4 shrink-0 rounded border-stone-300 accent-brand-800">
+                    Saya sudah memeriksa bahwa sertifikat PEKMAT yang dilampirkan sah dan merupakan milik mahasiswa ini.
+                </label>
+                @error('persetujuan')
+                    <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                @enderror
             </section>
         </div>
 
@@ -174,9 +168,15 @@
                 <div class="mb-6 text-center">
                     <p class="text-lg font-bold text-stone-900" x-text="nama || 'Nama Mahasiswa'">
                         {{ $awal['nama'] ?: 'Nama Mahasiswa' }}</p>
-                    <span
-                        class="mt-2 inline-block rounded-md bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
-                        x-text="@js(StatusMahasiswa::options())[status] ?? '–'">{{ StatusMahasiswa::tryFrom((string) $awal['status'])?->label() ?? '–' }}</span>
+                    {{-- Ada file baru dari admin, atau sertifikat lama sudah disetujui → Anggota Aktif --}}
+                    <span class="mt-2 inline-block" x-show="namaFile || anggotaAktif"
+                        @unless ($awal['anggotaAktif']) x-cloak @endunless>
+                        <x-ui.badge dot variant="success">Anggota Aktif</x-ui.badge>
+                    </span>
+                    <span class="mt-2 inline-block" x-show="! (namaFile || anggotaAktif)"
+                        @if ($awal['anggotaAktif']) x-cloak @endif>
+                        <x-ui.badge dot variant="info">Mahasiswa TIF</x-ui.badge>
+                    </span>
                 </div>
 
                 <dl class="space-y-3 text-sm">
@@ -210,7 +210,7 @@
                                     diunggah</x-ui.badge></span>
                             <span x-show="! namaFile">
                                 <x-ui.badge
-                                    :variant="$mahasiswa->punyaSertifikat() ? 'success' : 'neutral'">{{ $mahasiswa->punyaSertifikat() ? 'Terlampir' : 'Belum ada' }}</x-ui.badge>
+                                    :variant="$mahasiswa->sertifikat_status?->badge() ?? 'neutral'">{{ $mahasiswa->sertifikat_status?->label() ?? 'Belum ada' }}</x-ui.badge>
                             </span>
                         </dd>
                     </div>

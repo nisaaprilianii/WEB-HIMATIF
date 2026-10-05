@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\StatusMahasiswa;
+use App\Enums\StatusSertifikat;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
@@ -15,9 +15,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -33,7 +33,7 @@ class MahasiswaController extends Controller
 
     public function index(Request $request): View
     {
-        $filter = $request->only(['q', 'angkatan', 'kelas', 'status']);
+        $filter = $request->only(['q', 'angkatan', 'kelas', 'keterangan']);
 
         return view('pages.admin.mahasiswa.index', [
             'mahasiswas' => Mahasiswa::filter($filter)
@@ -51,7 +51,7 @@ class MahasiswaController extends Controller
     public function create(): View
     {
         return view('pages.admin.mahasiswa.form', [
-            'mahasiswa' => new Mahasiswa(['status' => StatusMahasiswa::Aktif]),
+            'mahasiswa' => new Mahasiswa,
             'angkatans' => $this->pilihanAngkatan(),
         ]);
     }
@@ -59,8 +59,12 @@ class MahasiswaController extends Controller
     public function store(MahasiswaRequest $request): RedirectResponse
     {
         $mahasiswa = DB::transaction(function () use ($request) {
-            $mahasiswa = new Mahasiswa($request->safe()->only(['nim', 'nama', 'angkatan', 'kelas', 'email', 'whatsapp', 'status']));
-            $mahasiswa->sertifikat_pekmat = $this->simpanSertifikat($request->file('sertifikat'));
+            $mahasiswa = new Mahasiswa($request->safe()->only(['nim', 'nama', 'angkatan', 'kelas', 'email', 'whatsapp']));
+
+            if ($request->hasFile('sertifikat')) {
+                // Diunggah admin = sudah diperiksa admin → langsung Anggota Aktif.
+                $mahasiswa->gantiSertifikat($request->file('sertifikat'), $request->user());
+            }
 
             if ($request->validated('buat_akun')) {
                 $mahasiswa->user()->associate($this->buatAkun($mahasiswa, $request->validated('password')));
@@ -78,7 +82,7 @@ class MahasiswaController extends Controller
 
     public function show(Mahasiswa $mahasiswa): View
     {
-        return view('pages.admin.mahasiswa.show', ['mahasiswa' => $mahasiswa->load('user')]);
+        return view('pages.admin.mahasiswa.show', ['mahasiswa' => $mahasiswa->load(['user', 'verifikator'])]);
     }
 
     public function edit(Mahasiswa $mahasiswa): View
@@ -92,11 +96,10 @@ class MahasiswaController extends Controller
     public function update(MahasiswaRequest $request, Mahasiswa $mahasiswa): RedirectResponse
     {
         DB::transaction(function () use ($request, $mahasiswa) {
-            $mahasiswa->fill($request->safe()->only(['nim', 'nama', 'angkatan', 'kelas', 'email', 'whatsapp', 'status']));
+            $mahasiswa->fill($request->safe()->only(['nim', 'nama', 'angkatan', 'kelas', 'email', 'whatsapp']));
 
             if ($request->hasFile('sertifikat')) {
-                $this->hapusSertifikat($mahasiswa);
-                $mahasiswa->sertifikat_pekmat = $this->simpanSertifikat($request->file('sertifikat'));
+                $mahasiswa->gantiSertifikat($request->file('sertifikat'), $request->user());
             }
 
             if ($request->validated('buat_akun')) {
@@ -116,7 +119,7 @@ class MahasiswaController extends Controller
         }
 
         // TODO (F4): tolak juga bila mahasiswa tercatat sebagai pengurus.
-        $this->hapusSertifikat($mahasiswa);
+        $mahasiswa->hapusFileSertifikat();
         $mahasiswa->delete();
 
         return redirect()->route('admin.mahasiswa.index')->with('status', "{$mahasiswa->nama} ({$mahasiswa->nim}) dihapus.");
@@ -127,19 +130,45 @@ class MahasiswaController extends Controller
      */
     public function sertifikat(Mahasiswa $mahasiswa): StreamedResponse
     {
-        abort_unless(
-            $mahasiswa->punyaSertifikat() && $this->diskPrivat()->exists($mahasiswa->sertifikat_pekmat),
-            404
-        );
+        abort_unless($mahasiswa->punyaSertifikat() && Storage::disk('local')->exists($mahasiswa->sertifikat_pekmat), 404);
 
         $ekstensi = pathinfo($mahasiswa->sertifikat_pekmat, PATHINFO_EXTENSION);
 
         return $this->diskPrivat()->response(
             $mahasiswa->sertifikat_pekmat,
             "sertifikat-pekmat-{$mahasiswa->nim}.{$ekstensi}",
+            ['Content-Disposition' => 'inline'],
         );
     }
 
+    /**
+     * Setujui / tolak sertifikat PEKMAT. Menolak sertifikat yang sebelumnya
+     * disetujui = mencabut status Anggota Aktif.
+     */
+    public function verifikasi(Request $request, Mahasiswa $mahasiswa): RedirectResponse
+    {
+        abort_unless($mahasiswa->punyaSertifikat(), 404);
+
+        $data = $request->validate([
+            'keputusan' => ['required', Rule::in(['setujui', 'tolak'])],
+            'catatan' => ['nullable', 'required_if:keputusan,tolak', 'string', 'max:255'],
+        ], [
+            'catatan.required_if' => 'Tuliskan alasan penolakan agar mahasiswa tahu apa yang harus diperbaiki.',
+        ]);
+
+        $disetujui = $data['keputusan'] === 'setujui';
+
+        $mahasiswa->tandaiSertifikat(
+            $disetujui ? StatusSertifikat::Disetujui : StatusSertifikat::Ditolak,
+            $request->user(),
+            $disetujui ? null : $data['catatan'],
+        );
+        $mahasiswa->save();
+
+        return back()->with('status', $disetujui
+            ? "Sertifikat {$mahasiswa->nama} disetujui. Keterangannya sekarang Anggota Aktif."
+            : "Sertifikat {$mahasiswa->nama} ditolak.");
+    }
 
     public function imporForm(): View
     {
@@ -162,8 +191,8 @@ class MahasiswaController extends Controller
     public function template(): BinaryFileResponse
     {
         $path = XlsxWriter::create(
-            ['NIM', 'Nama', 'Angkatan', 'Kelas', 'Email', 'WhatsApp', 'Status'],
-            [['2410631170001', 'Contoh Nama Mahasiswa', '2024', 'TIF RP 24A', 'nama@contoh.ac.id', '081234567890', 'aktif']],
+            ['NIM', 'Nama', 'Angkatan', 'Kelas', 'Email', 'WhatsApp'],
+            [['2410631170001', 'Contoh Nama Mahasiswa', '2024', 'TIF RP 24A', 'nama@contoh.ac.id', '081234567890']],
             'Mahasiswa',
         );
 
@@ -172,18 +201,19 @@ class MahasiswaController extends Controller
 
     public function ekspor(Request $request): BinaryFileResponse
     {
-        $rows = Mahasiswa::filter($request->only(['q', 'angkatan', 'kelas', 'status']))
+        $rows = Mahasiswa::filter($request->only(['q', 'angkatan', 'kelas', 'keterangan']))
             ->orderByDesc('angkatan')->orderBy('nama')
             ->lazy()
-            ->map(fn(Mahasiswa $m) => [$m->nim, $m->nama, $m->angkatan, $m->kelas, $m->email, $m->whatsapp, $m->status->value]);
+            ->map(fn(Mahasiswa $m) => [$m->nim, $m->nama, $m->angkatan, $m->kelas, $m->email, $m->whatsapp, $m->keterangan()['label']]);
 
-        $path = XlsxWriter::create(['NIM', 'Nama', 'Angkatan', 'Kelas', 'Email', 'WhatsApp', 'Status'], $rows, 'Mahasiswa');
+        // Kolom "Keterangan" hanya informasi; saat file ini diimpor ulang kolom itu diabaikan.
+        $path = XlsxWriter::create(['NIM', 'Nama', 'Angkatan', 'Kelas', 'Email', 'WhatsApp', 'Keterangan'], $rows, 'Mahasiswa');
 
         return response()->download($path, 'data-mahasiswa-' . now()->format('Y-m-d') . '.xlsx')->deleteFileAfterSend();
     }
 
     /**
-     * Akun dibuat langsung AKTIF karena admin sudah memverifikasi sertifikatnya di form ini.
+     * Akun dibuat langsung aktif (sama seperti pendaftaran mandiri).
      */
     private function buatAkun(Mahasiswa $mahasiswa, string $password): User
     {
@@ -194,18 +224,6 @@ class MahasiswaController extends Controller
             'role' => UserRole::Mahasiswa,
             'status' => UserStatus::Aktif,
         ]);
-    }
-
-    private function simpanSertifikat(?UploadedFile $file): ?string
-    {
-        return $file?->store('sertifikat-pekmat', 'local'); // disk "local" = storage/app/private
-    }
-
-    private function hapusSertifikat(Mahasiswa $mahasiswa): void
-    {
-        if ($mahasiswa->sertifikat_pekmat) {
-            $this->diskPrivat()->delete($mahasiswa->sertifikat_pekmat);
-        }
     }
 
     /**

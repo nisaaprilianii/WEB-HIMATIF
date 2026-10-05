@@ -2,19 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\Mahasiswa;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AuthController extends Controller
 {
     /**
      * Tampilkan halaman login HIMATIF.
      */
-    public function showLoginForm(): View
+    public function showLoginForm(Request $request): View
     {
+        // Setelah login, kembalikan ke halaman asal (mis. tombol "Masuk" di halaman Aspirasi).
+        // Syarat: halaman di situs ini (bukan beranda — previous() juga mengembalikan beranda bila
+        // asalnya tidak diketahui), bukan login/daftar, dan tidak menimpa tujuan dari middleware `auth`.
+        $asal = url()->previous();
+        $halamanDalam = str_starts_with($asal, url('/') . '/');
+
+        if ($halamanDalam && ! $request->session()->has('url.intended') && ! in_array($asal, [route('login'), route('register')], true)) {
+            $request->session()->put('url.intended', $asal);
+        }
+
         return view('pages.auth.login');
     }
 
@@ -34,8 +49,8 @@ class AuthController extends Controller
                 ->withErrors(['email' => 'Email atau password yang Anda masukkan salah.']);
         }
 
-        /** \app\models\User $user */
-        $user = $request->user();
+        /** @var User $user */
+        $user = Auth::user();
 
         // Password benar tapi akun belum/tidak aktif: keluarkan lagi dengan pesan yang jelas.
         if (! $user->isAktif()) {
@@ -80,27 +95,56 @@ class AuthController extends Controller
     }
 
     /**
-     * Validasi form registrasi.
+     * Pendaftaran akun mahasiswa (tanpa persetujuan admin).
+     *
+     * - NIM sudah ada di Data Mahasiswa (mis. hasil impor) → akun DIHUBUNGKAN ke data itu;
+     *   nama & angkatan resmi tidak ditimpa, hanya kolom yang masih kosong yang dilengkapi.
+     * - NIM belum ada → data mahasiswa baru dibuat otomatis.
+     * - Sertifikat PEKMAT (opsional) berstatus "menunggu" sampai disetujui admin.
      */
-    public function register(Request $request): RedirectResponse
+    public function register(RegisterRequest $request): RedirectResponse
     {
-        $request->validate([
-            'nama_lengkap' => ['required', 'string', 'max:255'],
-            'nim' => ['required', 'string', 'max:50'],
-            'angkatan' => ['required', 'integer', 'between:2000,' . date('Y')],
-            'kelas' => ['required', 'string', 'max:100'],
-            'whatsapp' => ['required', 'string', 'max:20'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'file_sertifikat' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'agreement' => ['accepted'],
-        ]);
+        $user = DB::transaction(function () use ($request) {
+            $mahasiswa = Mahasiswa::firstOrNew(['nim' => $request->validated('nim')]);
 
-        // TODO: tabel users belum punya kolom nim/angkatan/kelas/whatsapp/sertifikat.
-        // Tambahkan migration + simpan file sertifikat, lalu buat user di sini.
+            if (! $mahasiswa->exists) {
+                $mahasiswa->fill([
+                    'nama' => $request->validated('nama_lengkap'),
+                    'angkatan' => $request->validated('angkatan'),
+                ]);
+            }
 
-        return redirect()
-            ->route('login')
-            ->with('status', 'Pendaftaran berhasil dikirim. Akun akan aktif setelah sertifikat PEKMAT diverifikasi pengurus.');
+            // Lengkapi yang masih kosong saja.
+            foreach (['kelas', 'whatsapp', 'email'] as $kolom) {
+                $mahasiswa->{$kolom} ??= $request->validated($kolom);
+            }
+
+            $user = User::forceCreate([
+                'name' => $mahasiswa->nama,
+                'email' => $request->validated('email'),
+                'password' => $request->validated('password'),
+                'role' => UserRole::Mahasiswa,
+                'status' => UserStatus::Aktif,
+            ]);
+
+            $mahasiswa->user()->associate($user);
+
+            // Jangan menurunkan status yang sudah disetujui admin.
+            if ($request->hasFile('file_sertifikat') && ! $mahasiswa->isAnggotaAktif()) {
+                $mahasiswa->gantiSertifikat($request->file('file_sertifikat'));
+            }
+
+            $mahasiswa->save();
+
+            return $user;
+        });
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return redirect()->route('profil.show')->with('status', $request->hasFile('file_sertifikat')
+            ? 'Akun berhasil dibuat. Sertifikat PEKMAT Anda sedang menunggu verifikasi pengurus.'
+            : 'Akun berhasil dibuat. Unggah sertifikat PEKMAT kapan saja dari halaman ini untuk menjadi Anggota Aktif.');
     }
 }

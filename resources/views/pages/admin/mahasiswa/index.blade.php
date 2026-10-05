@@ -1,5 +1,5 @@
 @php
-    use App\Enums\StatusMahasiswa;
+    use App\Models\Mahasiswa;
     $adaFilter = array_filter($filter) !== [];
 @endphp
 
@@ -22,7 +22,7 @@
                 placeholder="Cari nama, NIM, atau email..." class="form-control pl-10">
         </div>
 
-        @foreach ([['name' => 'angkatan', 'label' => 'Angkatan', 'icon' => 'calendar', 'options' => $angkatans->mapWithKeys(fn($a) => [$a => $a])], ['name' => 'kelas', 'label' => 'Kelas', 'icon' => 'academic-cap', 'options' => $kelases->mapWithKeys(fn($k) => [$k => $k])], ['name' => 'status', 'label' => 'Keterangan', 'icon' => 'shield-check', 'options' => StatusMahasiswa::options()]] as $select)
+        @foreach ([['name' => 'angkatan', 'label' => 'Angkatan', 'icon' => 'calendar', 'options' => $angkatans->mapWithKeys(fn($a) => [$a => $a])], ['name' => 'kelas', 'label' => 'Kelas', 'icon' => 'academic-cap', 'options' => $kelases->mapWithKeys(fn($k) => [$k => $k])], ['name' => 'keterangan', 'label' => 'Keterangan', 'icon' => 'shield-check', 'options' => Mahasiswa::FILTER_KETERANGAN]] as $select)
             <div>
                 <label for="{{ $select['name'] }}"
                     class="mb-1 block text-xs font-semibold text-stone-600">{{ $select['label'] }}</label>
@@ -103,10 +103,17 @@
                                 <td class="px-5 py-3.5 font-medium text-stone-900">{{ $mahasiswa->nama }}</td>
                                 <td class="px-5 py-3.5 text-stone-700 tabular-nums">{{ $mahasiswa->nim }}</td>
                                 <td class="px-5 py-3.5 text-stone-700">{{ $mahasiswa->angkatan }}</td>
-                                <td class="px-5 py-3.5 text-stone-700">{{ $mahasiswa->kelas ?? '–' }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap text-stone-700">{{ $mahasiswa->kelas ?? '–' }}
+                                </td>
                                 <td class="px-5 py-3.5 text-stone-700">{{ $mahasiswa->email ?? '–' }}</td>
-                                <td class="px-5 py-3.5"><x-ui.badge dot
-                                        :variant="$mahasiswa->status->badge()">{{ $mahasiswa->status->label() }}</x-ui.badge></td>
+                                <td class="px-5 py-3.5">
+                                    @php($keterangan = $mahasiswa->keterangan())
+                                    <x-ui.badge dot :variant="$keterangan['badge']">{{ $keterangan['label'] }}</x-ui.badge>
+                                    @if ($mahasiswa->sertifikat_status === App\Enums\StatusSertifikat::Menunggu)
+                                        <span class="mt-1 block text-[11px] font-semibold text-brand-700">Sertifikat
+                                            perlu diverifikasi</span>
+                                    @endif
+                                </td>
                                 <td class="px-5 py-3.5 text-center">
                                     <x-admin.action-menu>
                                         <x-admin.action-menu.item :href="route('admin.mahasiswa.show', $mahasiswa)" icon="eye">Lihat
