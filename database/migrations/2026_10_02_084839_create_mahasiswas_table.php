@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('email')->nullable();
             $table->string('whatsapp', 20)->nullable();
             $table->string('status', 20)->default('aktif')->index();
+            $table->string('sertifikat_pekmat')->nullable();
             // Terisi saat pendaftaran akun disetujui (F3). Satu mahasiswa = maksimal satu akun.
             $table->foreignId('user_id')->nullable()->unique()->constrained()->nullOnDelete();
             $table->timestamps();

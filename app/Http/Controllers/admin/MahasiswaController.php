@@ -3,61 +3,110 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\StatusMahasiswa;
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\MahasiswaRequest;
 use App\Imports\MahasiswaImport;
 use App\Models\Mahasiswa;
+use App\Models\User;
 use App\Support\Spreadsheet\XlsxWriter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MahasiswaController extends Controller
 {
+    private function diskPrivat(): FilesystemAdapter
+    {
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+
+        return $disk;
+    }
+
     public function index(Request $request): View
     {
-        $filter = $request->only(['q', 'angkatan', 'status']);
+        $filter = $request->only(['q', 'angkatan', 'kelas', 'status']);
 
         return view('pages.admin.mahasiswa.index', [
             'mahasiswas' => Mahasiswa::filter($filter)
-                ->with('user:id')
+                ->with('user:id,status')
                 ->orderByDesc('angkatan')
-                ->orderBy('nim')
+                ->orderBy('nama')
                 ->paginate(20)
                 ->withQueryString(),
             'filter' => $filter,
             'angkatans' => Mahasiswa::distinct()->orderByDesc('angkatan')->pluck('angkatan'),
-            // Ringkasan per status mengikuti filter pencarian & angkatan (bukan filter status itu sendiri).
-            'ringkasan' => Mahasiswa::filter(array_diff_key($filter, ['status' => true]))
-                ->selectRaw('status, count(*) as jumlah')->groupBy('status')->pluck('jumlah', 'status'),
+            'kelases' => Mahasiswa::whereNotNull('kelas')->distinct()->orderBy('kelas')->pluck('kelas'),
         ]);
     }
 
     public function create(): View
     {
         return view('pages.admin.mahasiswa.form', [
-            'mahasiswa' => new Mahasiswa(['status' => StatusMahasiswa::Aktif, 'angkatan' => date('Y')]),
+            'mahasiswa' => new Mahasiswa(['status' => StatusMahasiswa::Aktif]),
+            'angkatans' => $this->pilihanAngkatan(),
         ]);
     }
 
     public function store(MahasiswaRequest $request): RedirectResponse
     {
-        $mahasiswa = Mahasiswa::create($request->validated());
+        $mahasiswa = DB::transaction(function () use ($request) {
+            $mahasiswa = new Mahasiswa($request->safe()->only(['nim', 'nama', 'angkatan', 'kelas', 'email', 'whatsapp', 'status']));
+            $mahasiswa->sertifikat_pekmat = $this->simpanSertifikat($request->file('sertifikat'));
 
-        return redirect()->route('admin.mahasiswa.index')->with('status', "{$mahasiswa->nama} ({$mahasiswa->nim}) ditambahkan.");
+            if ($request->validated('buat_akun')) {
+                $mahasiswa->user()->associate($this->buatAkun($mahasiswa, $request->validated('password')));
+            }
+
+            $mahasiswa->save();
+
+            return $mahasiswa;
+        });
+
+        $pesan = "{$mahasiswa->nama} ({$mahasiswa->nim}) ditambahkan" . ($mahasiswa->user_id ? ' beserta akun loginnya.' : '.');
+
+        return redirect()->route('admin.mahasiswa.show', $mahasiswa)->with('status', $pesan);
+    }
+
+    public function show(Mahasiswa $mahasiswa): View
+    {
+        return view('pages.admin.mahasiswa.show', ['mahasiswa' => $mahasiswa->load('user')]);
     }
 
     public function edit(Mahasiswa $mahasiswa): View
     {
-        return view('pages.admin.mahasiswa.form', ['mahasiswa' => $mahasiswa->load('user')]);
+        return view('pages.admin.mahasiswa.form', [
+            'mahasiswa' => $mahasiswa->load('user'),
+            'angkatans' => $this->pilihanAngkatan($mahasiswa->angkatan),
+        ]);
     }
 
     public function update(MahasiswaRequest $request, Mahasiswa $mahasiswa): RedirectResponse
     {
-        $mahasiswa->update($request->validated());
+        DB::transaction(function () use ($request, $mahasiswa) {
+            $mahasiswa->fill($request->safe()->only(['nim', 'nama', 'angkatan', 'kelas', 'email', 'whatsapp', 'status']));
 
-        return redirect()->route('admin.mahasiswa.index')->with('status', "Data {$mahasiswa->nama} diperbarui.");
+            if ($request->hasFile('sertifikat')) {
+                $this->hapusSertifikat($mahasiswa);
+                $mahasiswa->sertifikat_pekmat = $this->simpanSertifikat($request->file('sertifikat'));
+            }
+
+            if ($request->validated('buat_akun')) {
+                $mahasiswa->user()->associate($this->buatAkun($mahasiswa, $request->validated('password')));
+            }
+
+            $mahasiswa->save();
+        });
+
+        return redirect()->route('admin.mahasiswa.show', $mahasiswa)->with('status', "Data {$mahasiswa->nama} diperbarui.");
     }
 
     public function destroy(Mahasiswa $mahasiswa): RedirectResponse
@@ -67,10 +116,30 @@ class MahasiswaController extends Controller
         }
 
         // TODO (F4): tolak juga bila mahasiswa tercatat sebagai pengurus.
+        $this->hapusSertifikat($mahasiswa);
         $mahasiswa->delete();
 
-        return back()->with('status', "{$mahasiswa->nama} ({$mahasiswa->nim}) dihapus.");
+        return redirect()->route('admin.mahasiswa.index')->with('status', "{$mahasiswa->nama} ({$mahasiswa->nim}) dihapus.");
     }
+
+    /**
+     * Buka sertifikat PEKMAT (file private) — hanya lewat route ber-Gate ini.
+     */
+    public function sertifikat(Mahasiswa $mahasiswa): StreamedResponse
+    {
+        abort_unless(
+            $mahasiswa->punyaSertifikat() && $this->diskPrivat()->exists($mahasiswa->sertifikat_pekmat),
+            404
+        );
+
+        $ekstensi = pathinfo($mahasiswa->sertifikat_pekmat, PATHINFO_EXTENSION);
+
+        return $this->diskPrivat()->response(
+            $mahasiswa->sertifikat_pekmat,
+            "sertifikat-pekmat-{$mahasiswa->nim}.{$ekstensi}",
+        );
+    }
+
 
     public function imporForm(): View
     {
@@ -103,13 +172,52 @@ class MahasiswaController extends Controller
 
     public function ekspor(Request $request): BinaryFileResponse
     {
-        $rows = Mahasiswa::filter($request->only(['q', 'angkatan', 'status']))
-            ->orderByDesc('angkatan')->orderBy('nim')
+        $rows = Mahasiswa::filter($request->only(['q', 'angkatan', 'kelas', 'status']))
+            ->orderByDesc('angkatan')->orderBy('nama')
             ->lazy()
             ->map(fn(Mahasiswa $m) => [$m->nim, $m->nama, $m->angkatan, $m->kelas, $m->email, $m->whatsapp, $m->status->value]);
 
         $path = XlsxWriter::create(['NIM', 'Nama', 'Angkatan', 'Kelas', 'Email', 'WhatsApp', 'Status'], $rows, 'Mahasiswa');
 
         return response()->download($path, 'data-mahasiswa-' . now()->format('Y-m-d') . '.xlsx')->deleteFileAfterSend();
+    }
+
+    /**
+     * Akun dibuat langsung AKTIF karena admin sudah memverifikasi sertifikatnya di form ini.
+     */
+    private function buatAkun(Mahasiswa $mahasiswa, string $password): User
+    {
+        return User::forceCreate([
+            'name' => $mahasiswa->nama,
+            'email' => $mahasiswa->email,
+            'password' => $password,
+            'role' => UserRole::Mahasiswa,
+            'status' => UserStatus::Aktif,
+        ]);
+    }
+
+    private function simpanSertifikat(?UploadedFile $file): ?string
+    {
+        return $file?->store('sertifikat-pekmat', 'local'); // disk "local" = storage/app/private
+    }
+
+    private function hapusSertifikat(Mahasiswa $mahasiswa): void
+    {
+        if ($mahasiswa->sertifikat_pekmat) {
+            $this->diskPrivat()->delete($mahasiswa->sertifikat_pekmat);
+        }
+    }
+
+    /**
+     * @return array<int, int> pilihan angkatan untuk <select>: tahun depan s/d 7 tahun ke belakang
+     */
+    private function pilihanAngkatan(?int $tambahan = null): array
+    {
+        $tahun = range((int) date('Y') + 1, (int) date('Y') - 7);
+        if ($tambahan && ! in_array($tambahan, $tahun, true)) {
+            $tahun[] = $tambahan;
+        }
+
+        return array_combine($tahun, $tahun);
     }
 }

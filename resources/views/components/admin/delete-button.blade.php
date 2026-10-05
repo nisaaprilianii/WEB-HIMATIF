@@ -1,14 +1,11 @@
-{{-- Kotak konten admin (form, tabel). --}}
-@props(['title' => null, 'subtitle' => null])
+{{-- Tombol hapus dengan konfirmasi browser. --}}
+@props(['action', 'confirm' => 'Yakin ingin menghapus data ini?', 'label' => 'Hapus'])
 
-<section {{ $attributes->class('rounded-2xl border border-stone-200 bg-white') }}>
-    @if ($title)
-        <header class="border-b border-stone-100 px-5 py-4 sm:px-6">
-            <h2 class="text-base font-bold text-stone-900">{{ $title }}</h2>
-            @if ($subtitle)
-                <p class="mt-0.5 text-sm text-stone-500">{{ $subtitle }}</p>
-            @endif
-        </header>
-    @endif
-    <div class="p-5 sm:p-6">{{ $slot }}</div>
-</section>
+<form method="POST" action="{{ $action }}" onsubmit="return confirm(@js($confirm))" class="inline">
+    @csrf
+    @method('DELETE')
+    <button type="submit"
+        {{ $attributes->class('inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50') }}>
+        {{ $label }}
+    </button>
+</form>

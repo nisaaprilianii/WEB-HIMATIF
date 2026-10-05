@@ -28,11 +28,19 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
 
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+/*
+| Dashboard admin. `can:akses-dashboard` didefinisikan di AppServiceProvider:
+| hanya role admin/pengurus dengan status aktif.
+*/
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'can:akses-dashboard'])
     ->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
+
+        // F1 Organisasi — sementara hanya admin (Gate di AppServiceProvider).
         Route::middleware('can:kelola-organisasi')->group(function () {
             Route::resource('periode', PeriodeController::class)->except('show')
                 ->parameters(['periode' => 'periode']);
@@ -43,16 +51,19 @@ Route::prefix('admin')
                 ->parameters(['departemen' => 'departemen']);
             Route::resource('departemen.divisi', DivisiController::class)->only(['store', 'update', 'destroy'])
                 ->parameters(['departemen' => 'departemen', 'divisi' => 'divisi'])
-            ->scoped(['divisi' => 'id']);
+                ->scoped(['divisi' => 'id']);
         });
+
+        // F2 Data Mahasiswa — sementara hanya admin.
         Route::middleware('can:kelola-mahasiswa')->group(function () {
             Route::get('mahasiswa/impor', [MahasiswaController::class, 'imporForm'])->name('mahasiswa.impor');
             Route::post('mahasiswa/impor', [MahasiswaController::class, 'impor'])->name('mahasiswa.impor.store');
             Route::get('mahasiswa/template', [MahasiswaController::class, 'template'])->name('mahasiswa.template');
             Route::get('mahasiswa/ekspor', [MahasiswaController::class, 'ekspor'])->name('mahasiswa.ekspor');
-            Route::resource('mahasiswa', MahasiswaController::class)->except('show')
+            Route::get('mahasiswa/{mahasiswa}/sertifikat', [MahasiswaController::class, 'sertifikat'])->name('mahasiswa.sertifikat');
+            // Route khusus di atas WAJIB sebelum resource: sekarang `show` aktif,
+            // tanpa urutan ini /mahasiswa/impor akan dianggap mahasiswa ber-ID "impor".
+            Route::resource('mahasiswa', MahasiswaController::class)
                 ->parameters(['mahasiswa' => 'mahasiswa']);
         });
     });
-
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

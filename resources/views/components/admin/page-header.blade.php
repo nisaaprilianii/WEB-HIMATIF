@@ -1,11 +1,20 @@
-{{-- Label kecil. variant: solid (merah) | soft (merah muda) | neutral | success --}}
-@props(['variant' => 'soft'])
+{{-- Judul halaman admin + tombol aksi (slot). --}}
+@props(['title', 'subtitle' => null, 'back' => null])
 
-<span
-    {{ $attributes->class([
-        'inline-flex items-center rounded-md px-2.5 py-0.5 text-[11px] font-bold tracking-wide',
-        'bg-brand-500 text-white uppercase' => $variant === 'solid',
-        'bg-brand-100 text-brand-800' => $variant === 'soft',
-        'bg-stone-100 text-stone-600' => $variant === 'neutral',
-        'bg-emerald-100 text-emerald-700' => $variant === 'success',
-    ]) }}>{{ $slot }}</span>
+<div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div>
+        @if ($back)
+            <a href="{{ $back }}"
+                class="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-500 hover:text-brand-800">
+                <x-ui.icon name="arrow-left" class="size-4" /> Kembali
+            </a>
+        @endif
+        <h1 class="text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">{{ $title }}</h1>
+        @if ($subtitle)
+            <p class="mt-1 text-sm text-stone-600">{{ $subtitle }}</p>
+        @endif
+    </div>
+    @if ($slot->isNotEmpty())
+        <div class="flex shrink-0 flex-wrap gap-2">{{ $slot }}</div>
+    @endif
+</div>

@@ -9,9 +9,17 @@ enum StatusMahasiswa: string
     case Lulus = 'lulus';
     case Nonaktif = 'nonaktif';
 
+    /**
+     * Label "Keterangan" seperti di desain admin.
+     */
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Aktif => 'Anggota Aktif',
+            self::Cuti => 'Cuti',
+            self::Lulus => 'Lulus',
+            self::Nonaktif => 'Nonaktif',
+        };
     }
 
     /**
