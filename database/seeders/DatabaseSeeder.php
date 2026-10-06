@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminSeeder::class,
             OrganisasiSeeder::class,
+            BeritaSeeder::class,
         ]);
     }
 }

@@ -24,6 +24,7 @@ class HakAkses
         'kelola-bph' => [Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum],
         'kelola-mahasiswa' => [],   // data pribadi → admin saja
         'kelola-pengguna' => [],    // role & password → admin saja
+        'kelola-berita' => [],      // F5: diputuskan admin saja
     ];
 
     public static function daftarkan(): void

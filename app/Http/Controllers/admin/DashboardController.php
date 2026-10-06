@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\StatusSertifikat;
 use App\Http\Controllers\Controller;
+use App\Models\Berita;
 use App\Models\Mahasiswa;
 use App\Models\Pengurus;
 use Illuminate\Contracts\View\View;
@@ -13,12 +14,12 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
-    // Angka diisi bertahap per fitur (lihat docs/DATABASE.md → F11).
+        // Angka diisi bertahap per fitur (lihat docs/DATABASE.md → F11).
         // null = modulnya belum dibuat, ditampilkan sebagai "–".
         $stats = [
             ['label' => 'Anggota Aktif', 'value' => Mahasiswa::where('sertifikat_status', StatusSertifikat::Disetujui)->count(), 'icon' => 'users', 'tone' => 'red'],
             ['label' => 'BPH Aktif', 'value' => Pengurus::aktifSekarang()->count(), 'icon' => 'user', 'tone' => 'blue'],
-            ['label' => 'Berita', 'value' => null, 'icon' => 'newspaper', 'tone' => 'green'],
+            ['label' => 'Berita', 'value' => Berita::tayang()->count(), 'icon' => 'newspaper', 'tone' => 'green'],
             ['label' => 'Materi', 'value' => null, 'icon' => 'document', 'tone' => 'purple'],
             ['label' => 'Kegiatan', 'value' => null, 'icon' => 'calendar', 'tone' => 'yellow'],
         ];

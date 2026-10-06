@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BeritaController as AdminBeritaController;
 use App\Http\Controllers\Admin\BphController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DepartemenController;
@@ -38,7 +39,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/berita/{berita}', [BeritaController::class, 'show'])->whereNumber('berita')->name('berita.show');
+    Route::get('/berita/{berita:slug}', [BeritaController::class, 'show'])->name('berita.show');
     Route::get('/materi/{materi}', [MateriController::class, 'show'])->whereNumber('materi')->name('materi.show');
     Route::post('/aspirasi', [AspirasiController::class, 'store'])->name('aspirasi.store');
 
@@ -59,7 +60,6 @@ Route::prefix('admin')
     ->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
 
-        // F1 Organisasi — admin & Sekretaris Umum (App\Support\HakAkses).
         Route::middleware('can:kelola-organisasi')->group(function () {
             Route::resource('periode', PeriodeController::class)->except('show')
                 ->parameters(['periode' => 'periode']);
@@ -73,7 +73,6 @@ Route::prefix('admin')
                 ->scoped(['divisi' => 'id']);
         });
 
-        // F2 Data Mahasiswa — hanya admin.
         Route::middleware('can:kelola-mahasiswa')->group(function () {
             Route::get('mahasiswa/impor', [MahasiswaController::class, 'imporForm'])->name('mahasiswa.impor');
             Route::post('mahasiswa/impor', [MahasiswaController::class, 'impor'])->name('mahasiswa.impor.store');
@@ -87,13 +86,17 @@ Route::prefix('admin')
                 ->parameters(['mahasiswa' => 'mahasiswa']);
         });
 
-        // F4 Data BPH — admin, Ketua, Wakil Ketua, Sekretaris Umum (lihat App\Support\HakAkses).
         Route::middleware('can:kelola-bph')->group(function () {
             Route::get('bph/cari-mahasiswa', [BphController::class, 'cariMahasiswa'])->name('bph.cari-mahasiswa');
             Route::resource('bph', BphController::class)->parameters(['bph' => 'pengurus']);
         });
 
-        // F3 Pengguna (akun login) — hanya admin.
+        Route::middleware('can:kelola-berita')->group(function () {
+            Route::post('berita/gambar', [AdminBeritaController::class, 'unggahGambar'])->name('berita.gambar');
+            Route::resource('berita', AdminBeritaController::class)->except('show')
+                ->parameters(['berita' => 'berita']);
+        });
+
         Route::middleware('can:kelola-pengguna')->group(function () {
             Route::resource('pengguna', PenggunaController::class)->only(['index', 'edit', 'update'])
                 ->parameters(['pengguna' => 'pengguna']);

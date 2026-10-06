@@ -13,6 +13,7 @@
             {{ $slot }}</button>
     </form>
 @else
-    <a href="{{ $href }}" class="{{ $classes }}"><x-ui.icon :name="$icon" class="size-4" />
-        {{ $slot }}</a>
+    {{-- $attributes: mis. target="_blank" --}}
+    <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}><x-ui.icon :name="$icon"
+            class="size-4" /> {{ $slot }}</a>
 @endif

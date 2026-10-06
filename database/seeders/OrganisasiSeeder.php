@@ -16,7 +16,7 @@ class OrganisasiSeeder extends Seeder
     {
         $departemens = [
             ['kode' => 'POSDM', 'nama' => 'Pengembangan Organisasi dan Sumber Daya Mahasiswa', 'urutan' => 1, 'divisi' => ['Divisi Kaderisasi', 'Divisi PPO']],
-            ['kode' => 'KOMINFO', 'nama' => 'Komunikasi dan Informasi', 'urutan' => 2, 'divisi' => []],
+            ['kode' => 'KOMINFO', 'nama' => 'Komunikasi dan Informasi', 'urutan' => 2, 'divisi' => ['Divisi Media Kreatif', 'Divisi HUMAS']],
             ['kode' => 'PI', 'nama' => 'Penalaran Intelektual', 'urutan' => 3, 'divisi' => []],
             ['kode' => 'KWU', 'nama' => 'Kewirausahaan', 'urutan' => 4, 'divisi' => []],
         ];

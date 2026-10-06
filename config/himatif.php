@@ -70,7 +70,7 @@ return [
             ['label' => 'Absensi', 'icon' => 'clipboard', 'route' => null],
         ]],
         ['group' => 'Konten', 'items' => [
-            ['label' => 'Berita', 'icon' => 'newspaper', 'route' => null],
+            ['label' => 'Berita', 'icon' => 'newspaper', 'route' => 'admin.berita.index', 'can' => 'kelola-berita'],
             ['label' => 'Materi', 'icon' => 'document', 'route' => null],
             ['label' => 'Sejarah', 'icon' => 'book-open', 'route' => 'admin.periode.index', 'can' => 'kelola-organisasi'],
             ['label' => 'Aspirasi', 'icon' => 'chat', 'route' => null],

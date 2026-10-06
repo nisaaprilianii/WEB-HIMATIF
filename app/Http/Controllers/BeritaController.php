@@ -2,33 +2,32 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\CollectionPaginator;
-use App\Support\DemoContent;
+use App\Models\Berita;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class BeritaController extends Controller
 {
     /**
-     * Tampilkan halaman Berita & Informasi HIMATIF.
+     * Daftar berita publik (boleh dilihat tamu).
      */
     public function index(Request $request): View
     {
         $kategori = $request->query('kategori');
         $search = trim((string) $request->query('q'));
 
-        // TODO: ganti dengan query model Berita setelah dashboard admin tersedia.
-        $beritas = DemoContent::enabled($request) ? DemoContent::berita() : collect();
-
-        $beritas = $beritas
-            ->when($kategori, fn($items) => $items->where('category', $kategori))
-            ->when($search !== '', fn($items) => $items->filter(
-                fn($item) => Str::contains($item['title'] . ' ' . $item['excerpt'], $search, ignoreCase: true)
-            ));
+        $beritas = Berita::tayang()
+            ->when($kategori, fn($q) => $q->where('kategori', $kategori))
+            ->when($search !== '', fn($q) => $q->where(
+                fn($q) => $q->where('judul', 'like', "%{$search}%")->orWhere('ringkasan', 'like', "%{$search}%")
+            ))
+            ->latest('diterbitkan_at')
+            ->paginate(9)
+            ->withQueryString()
+            ->through(fn(Berita $berita) => $berita->kartu());
 
         return view('pages.berita.index', [
-            'beritas' => CollectionPaginator::make($beritas->values(), $request),
+            'beritas' => $beritas,
             'kategoris' => config('himatif.kategori_berita'),
             'kategori' => $kategori,
             'search' => $search,
@@ -37,18 +36,22 @@ class BeritaController extends Controller
 
     /**
      * Detail berita (wajib login — lihat routes/web.php).
+     * Draft & berita terjadwal hanya bisa dibuka admin (untuk pratinjau).
      */
-    public function show(Request $request, int $berita): View
+    public function show(Request $request, Berita $berita): View
     {
-        // TODO: ganti dengan Berita::findOrFail() setelah modul Berita dibuat.
-        $semua = DemoContent::enabled($request) ? DemoContent::berita() : collect();
-        $item = $semua->firstWhere('id', $berita);
-
-        abort_if($item === null, 404);
+        abort_unless($berita->isTayang() || $request->user()->can('kelola-berita'), 404);
 
         return view('pages.berita.show', [
-            'berita' => $item,
-            'lainnya' => $semua->where('id', '!=', $berita)->take(3),
+            'berita' => $berita,
+            // Utamakan kategori yang sama, lalu terbaru.
+            'lainnya' => Berita::tayang()
+                ->whereKeyNot($berita->id)
+                ->orderByRaw('kategori = ? desc', [$berita->kategori])
+                ->latest('diterbitkan_at')
+                ->take(3)
+                ->get()
+                ->map(fn(Berita $b) => $b->kartu()),
         ]);
     }
 }

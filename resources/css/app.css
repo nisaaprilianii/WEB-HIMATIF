@@ -1,4 +1,5 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+@import "trix/dist/trix.css";
 
 @source '../views/**/*.blade.php';
 @source '../../config/himatif.php';
@@ -10,7 +11,7 @@
  * menulis hex mentah seperti bg-[#70111a] di view.
  */
 @theme {
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
     --color-brand-50: #fdf3f3;
     --color-brand-100: #fceeed;
@@ -32,7 +33,7 @@
     }
 
     button:not(:disabled),
-    [role='button']:not(:disabled) {
+    [role="button"]:not(:disabled) {
         cursor: pointer;
     }
 }
@@ -40,4 +41,64 @@
 /* Kelas dasar semua input/select/textarea — ubah di sini, berlaku di semua form. */
 @utility form-control {
     @apply w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 placeholder-stone-400 transition focus:border-brand-800 focus:ring-2 focus:ring-brand-800/15 focus:outline-none aria-invalid:border-red-400 aria-invalid:focus:ring-red-400/20;
+}
+
+/*
+ * Ditulis di luar @layer supaya menang dari CSS bawaan Trix (yang juga di luar layer).
+ */
+trix-toolbar .trix-button-group {
+    margin-bottom: 0.5rem;
+    border-color: var(--color-stone-300);
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+trix-toolbar .trix-button.trix-active {
+    background: var(--color-brand-100);
+}
+
+trix-editor {
+    min-height: 16rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-stone-300);
+    border-radius: 0.75rem;
+    background: white;
+    font-size: 0.875rem;
+}
+
+trix-editor:focus {
+    border-color: var(--color-brand-800);
+    box-shadow: 0 0 0 3px
+        color-mix(in oklab, var(--color-brand-800) 15%, transparent);
+}
+
+trix-editor[aria-invalid="true"] {
+    border-color: var(--color-red-400);
+}
+
+/* Preflight Tailwind menghapus bullet & gaya link; kembalikan untuk isi berita. */
+.trix-content ul {
+    list-style: disc;
+}
+
+.trix-content ol {
+    list-style: decimal;
+}
+
+.trix-content a {
+    color: var(--color-brand-700);
+    text-decoration: underline;
+}
+
+.konten-berita {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--color-stone-700);
+}
+
+.konten-berita h1 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.375rem;
+    font-weight: 800;
+    color: var(--color-stone-900);
 }

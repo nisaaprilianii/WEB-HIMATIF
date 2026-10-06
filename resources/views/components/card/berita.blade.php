@@ -1,22 +1,22 @@
 {{--
     Kartu berita / program kerja.
-    $item: title, date, image, excerpt, category (opsional), id (opsional)
+    $item: title, date, image (URL), excerpt, category (opsional), url (opsional)
 
-    Tanpa `href` + ada `id` → menuju detail berita. Detail berita wajib login,
+    Tanpa `href` + ada `url` → menuju detail berita. Detail berita wajib login,
     jadi tamu melihat tombol "Masuk untuk membaca" (tetap ke URL yang sama;
     middleware `auth` mengarahkan ke login lalu kembali ke berita ini).
 --}}
 @props(['item', 'href' => null, 'linkLabel' => 'Baca Selengkapnya'])
 
 @php
-    $keDetail = $href === null && isset($item['id']);
-    $href ??= $keDetail ? route('berita.show', ['berita' => $item['id']] + request()->only('demo')) : '#';
+    $keDetail = $href === null && isset($item['url']);
+    $href ??= $item['url'] ?? '#';
     $terkunci = $keDetail && auth()->guest();
 @endphp
 
 <article
     {{ $attributes->class('group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-lg') }}>
-    <div class="aspect-video overflow-hidden bg-stone-100">
+    <div class="aspect-[16/9] overflow-hidden bg-stone-100">
         <img src="{{ asset($item['image']) }}" alt="{{ $item['title'] }}" loading="lazy"
             class="size-full object-cover transition-transform duration-500 group-hover:scale-105">
     </div>
