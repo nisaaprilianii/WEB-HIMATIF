@@ -28,7 +28,7 @@
 
         <article class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
             <img src="{{ $berita->thumbnailUrl() }}" alt="{{ $berita->judul }}"
-                class="aspect-[16/9] w-full object-cover">
+                class="aspect-video w-full object-cover">
 
             <div class="p-6 sm:p-10">
                 <div class="mb-4 flex flex-wrap items-center gap-3 text-sm font-semibold text-stone-600">

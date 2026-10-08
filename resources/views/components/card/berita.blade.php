@@ -16,7 +16,7 @@
 
 <article
     {{ $attributes->class('group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-lg') }}>
-    <div class="aspect-[16/9] overflow-hidden bg-stone-100">
+    <div class="aspect-video overflow-hidden bg-stone-100">
         <img src="{{ asset($item['image']) }}" alt="{{ $item['title'] }}" loading="lazy"
             class="size-full object-cover transition-transform duration-500 group-hover:scale-105">
     </div>
