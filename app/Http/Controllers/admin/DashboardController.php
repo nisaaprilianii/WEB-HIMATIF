@@ -6,6 +6,7 @@ use App\Enums\StatusSertifikat;
 use App\Http\Controllers\Controller;
 use App\Models\Berita;
 use App\Models\Mahasiswa;
+use App\Models\Materi;
 use App\Models\Pengurus;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class DashboardController extends Controller
             ['label' => 'Anggota Aktif', 'value' => Mahasiswa::where('sertifikat_status', StatusSertifikat::Disetujui)->count(), 'icon' => 'users', 'tone' => 'red'],
             ['label' => 'BPH Aktif', 'value' => Pengurus::aktifSekarang()->count(), 'icon' => 'user', 'tone' => 'blue'],
             ['label' => 'Berita', 'value' => Berita::tayang()->count(), 'icon' => 'newspaper', 'tone' => 'green'],
-            ['label' => 'Materi', 'value' => null, 'icon' => 'document', 'tone' => 'purple'],
+            ['label' => 'Materi', 'value' => Materi::terbit()->count(), 'icon' => 'document', 'tone' => 'purple'],
             ['label' => 'Kegiatan', 'value' => null, 'icon' => 'calendar', 'tone' => 'yellow'],
         ];
 

@@ -11,7 +11,7 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['nama', 'tanggal_mulai', 'tanggal_selesai', 'sejarah', 'visi', 'misi', 'banner'])]
+#[Fillable(['nama', 'judul', 'tanggal_mulai', 'tanggal_selesai', 'sejarah', 'visi', 'misi', 'banner'])]
 class Periode extends Model
 {
     use HasFactory;
@@ -74,5 +74,15 @@ class Periode extends Model
     public function pengurus(): HasMany
     {
         return $this->hasMany(Pengurus::class);
+    }
+
+    /**
+     * Susunan pengurus manual untuk periode lama (lihat ArsipPengurus).
+     *
+     * @return HasMany<ArsipPengurus, $this>
+     */
+    public function arsipPengurus(): HasMany
+    {
+        return $this->hasMany(ArsipPengurus::class)->orderBy('urutan');
     }
 }

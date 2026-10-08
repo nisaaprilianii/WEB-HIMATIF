@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Jabatan;
+use App\Models\ArsipPengurus;
 use App\Models\Departemen;
 use App\Models\Pengurus;
 use App\Models\Periode;
@@ -27,12 +28,8 @@ class SejarahController extends Controller
 
         $departemens = Departemen::urut()->with('divisis')->get();
 
-        // Pengurus AKTIF pada periode yang sedang dilihat (yang "Tidak Aktif" tidak ditampilkan ke publik).
-        $pengurus = $periode
-            ? $periode->pengurus()->where('is_aktif', true)->with('mahasiswa:id,nama')->get()
-            : collect();
-
-        // Data contoh hanya dipakai bila periode ini belum punya data BPH sama sekali.
+        // Sumber struktur, berurutan: Data BPH (yang aktif) → arsip manual → data contoh (?demo=1).
+        $pengurus = $this->strukturPeriode($periode);
         $demo = DemoContent::enabled($request) && $pengurus->isEmpty();
 
         return view('pages.sejarah.index', [
@@ -47,21 +44,56 @@ class SejarahController extends Controller
     }
 
     /**
+     * Data BPH dan arsip manual diseragamkan jadi array yang sama:
+     * {jabatan: Jabatan, departemen_id, divisi_id, name, photo}.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function strukturPeriode(?Periode $periode): Collection
+    {
+        if (! $periode) {
+            return collect();
+        }
+
+        // Pengurus "Tidak Aktif" (mundur/diganti) tidak ditampilkan ke publik.
+        $bph = $periode->pengurus()->where('is_aktif', true)->with('mahasiswa:id,nama')->get();
+
+        if ($bph->isNotEmpty()) {
+            return $bph->map(fn(Pengurus $p) => [
+                'jabatan' => $p->jabatan,
+                'departemen_id' => $p->departemen_id,
+                'divisi_id' => $p->divisi_id,
+                'name' => $p->mahasiswa->nama,
+                'photo' => $p->fotoUrl(),
+            ]);
+        }
+
+        return $periode->arsipPengurus->map(fn(ArsipPengurus $a) => [
+            'jabatan' => $a->jabatan,
+            'departemen_id' => $a->departemen_id,
+            'divisi_id' => $a->divisi_id,
+            'name' => $a->nama,
+            'photo' => $a->fotoUrl(),
+        ]);
+    }
+
+    /**
      * Format yang dipakai <x-card.pengurus>.
      *
+     * @param  array<string, mixed>|null  $p
      * @return array{name: ?string, role: string, photo: ?string}
      */
-    private function orang(?Pengurus $p, string $role = ''): array
+    private function orang(?array $p, string $role = ''): array
     {
         return $p
-            ? ['name' => $p->mahasiswa->nama, 'role' => $p->jabatan->label(), 'photo' => $p->fotoUrl()]
+            ? ['name' => $p['name'], 'role' => $p['jabatan']->label(), 'photo' => $p['photo']]
             : ['name' => null, 'role' => $role, 'photo' => null];
     }
 
     /**
      * Empat kartu "Top Man". Jabatan yang belum terisi tetap tampil sebagai "Belum ditentukan".
      *
-     * @param  Collection<int, Pengurus>  $pengurus
+     * @param  Collection<int, array<string, mixed>>  $pengurus
      */
     private function inti(Collection $pengurus): Collection
     {
@@ -74,7 +106,7 @@ class SejarahController extends Controller
     /**
      * Susunan per departemen: [departemen_id => null | {kadep, sekdep, divisi[], staff[]}].
      *
-     * @param  Collection<int, Pengurus>  $pengurus
+     * @param  Collection<int, array<string, mixed>>  $pengurus
      * @param  Collection<int, Departemen>  $departemens
      */
     private function anggota(Collection $pengurus, Collection $departemens): Collection
@@ -87,12 +119,12 @@ class SejarahController extends Controller
             }
 
             $cari = fn(Jabatan $j, ?int $divisiId = null) => $milik->first(
-                fn(Pengurus $p) => $p->jabatan === $j && ($divisiId === null || $p->divisi_id === $divisiId)
+                fn(array $p) => $p['jabatan'] === $j && ($divisiId === null || $p['divisi_id'] === $divisiId)
             );
             $staff = fn(?int $divisiId) => $milik
-                ->filter(fn(Pengurus $p) => $p->jabatan === Jabatan::Staff && $p->divisi_id === $divisiId)
-                ->sortBy('mahasiswa.nama')
-                ->map(fn(Pengurus $p) => $this->orang($p))
+                ->filter(fn(array $p) => $p['jabatan'] === Jabatan::Staff && $p['divisi_id'] === $divisiId)
+                ->sortBy('name')
+                ->map(fn(array $p) => $this->orang($p))
                 ->values();
 
             return [$d->id => [

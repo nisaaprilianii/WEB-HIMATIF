@@ -25,8 +25,9 @@
                     <div class="max-w-xl border-l-4 border-brand-800 pl-5">
                         <p class="text-xl font-black tracking-wide text-brand-700 uppercase">
                             {{ config('himatif.name') }}</p>
-                        <h3 class="mt-0.5 mb-3 text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
-                            Periode {{ $periode->nama }}</h3>
+                        <h3 class="mt-0.5 text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">Periode
+                            {{ $periode->nama }}</h3>
+                    <p class="mb-3 text-base font-semibold text-brand-800">{{ $periode->judul }}</p>
                         @if ($periode->sejarah)
                             <p class="text-sm leading-relaxed whitespace-pre-line text-stone-700">
                                 {{ $periode->sejarah }}</p>

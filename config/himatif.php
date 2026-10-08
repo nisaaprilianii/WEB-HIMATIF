@@ -71,7 +71,7 @@ return [
         ]],
         ['group' => 'Konten', 'items' => [
             ['label' => 'Berita', 'icon' => 'newspaper', 'route' => 'admin.berita.index', 'can' => 'kelola-berita'],
-            ['label' => 'Materi', 'icon' => 'document', 'route' => null],
+            ['label' => 'Materi', 'icon' => 'document', 'route' => 'admin.materi.index', 'can' => 'kelola-materi'],
             ['label' => 'Sejarah', 'icon' => 'book-open', 'route' => 'admin.periode.index', 'can' => 'kelola-organisasi'],
             ['label' => 'Aspirasi', 'icon' => 'chat', 'route' => null],
         ]],

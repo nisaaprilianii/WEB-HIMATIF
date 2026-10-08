@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DivisiRequest;
+use App\Models\ArsipPengurus;
 use App\Models\Departemen;
 use App\Models\Divisi;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +36,8 @@ class DivisiController extends Controller
 
     public function destroy(Departemen $departemen, Divisi $divisi): RedirectResponse
     {
-        if ($divisi->pengurus()->exists()) {
+        // DivisiController::destroy()
+        if ($divisi->pengurus()->exists() || ArsipPengurus::where('divisi_id', $divisi->id)->exists()) {
             return back()->withErrors(['divisi' => "{$divisi->nama} masih punya pengurus. Pindahkan pengurusnya ke divisi lain dulu."]);
         }
         $divisi->delete();

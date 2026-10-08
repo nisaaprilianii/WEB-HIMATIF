@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\CollectionPaginator;
-use App\Support\DemoContent;
+use App\Models\Materi;
 use Illuminate\Contracts\View\View;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MateriController extends Controller
 {
     /**
-     * Tampilkan halaman Materi Perkuliahan HIMATIF.
+     * Daftar materi (boleh dilihat tamu).
      */
     public function index(Request $request): View
     {
@@ -19,18 +20,16 @@ class MateriController extends Controller
         $search = trim((string) $request->query('q'));
         $sort = $request->query('urut', 'terbaru');
 
-        // TODO: ganti dengan query model Materi setelah dashboard admin tersedia.
-        $materis = DemoContent::enabled($request) ? DemoContent::materi() : collect();
-
-        $materis = $materis
-            ->when($semester, fn($items) => $items->where('semester', $semester))
-            ->when($search !== '', fn($items) => $items->filter(
-                fn($item) => Str::contains($item['title'] . ' ' . $item['dosen'] . ' ' . $item['description'], $search, ignoreCase: true)
-            ))
-            ->pipe(fn($items) => $sort === 'nama' ? $items->sortBy('title') : $items->sortByDesc('id'));
+        $materis = Materi::terbit()
+            ->with('mataKuliah')
+            ->filter(['q' => $search, 'semester' => $semester])
+            ->when($sort === 'nama', fn($q) => $q->orderBy('judul'), fn($q) => $q->latest('diterbitkan_at'))
+            ->paginate(12)
+            ->withQueryString()
+            ->through(fn(Materi $m) => $m->kartu());
 
         return view('pages.materi.index', [
-            'materis' => CollectionPaginator::make($materis->values(), $request),
+            'materis' => $materis,
             'semesters' => range(1, 8),
             'semester' => $semester,
             'search' => $search,
@@ -39,15 +38,38 @@ class MateriController extends Controller
     }
 
     /**
-     * Detail materi (wajib login — lihat routes/web.php).
+     * Detail materi (wajib login). Draft hanya bisa dibuka admin untuk pratinjau.
      */
-    public function show(Request $request, int $materi): View
+    public function show(Request $request, Materi $materi): View
     {
-        // TODO: ganti dengan Materi::findOrFail() + route unduh setelah modul Materi dibuat.
-        $item = (DemoContent::enabled($request) ? DemoContent::materi() : collect())->firstWhere('id', $materi);
+        abort_unless($materi->isTerbit() || $request->user()->can('kelola-materi'), 404);
 
-        abort_if($item === null, 404);
+        return view('pages.materi.show', ['materi' => $materi->load('mataKuliah')]);
+    }
 
-        return view('pages.materi.show', ['materi' => $item]);
+    /**
+     * Unduh file (file private, tidak punya URL langsung). ?buka=1 → PDF dibuka di tab browser.
+     */
+    public function unduh(Request $request, Materi $materi): StreamedResponse
+    {
+        abort_unless($materi->isTerbit() || $request->user()->can('kelola-materi'), 404);
+        abort_unless(Storage::disk('local')->exists($materi->file_path), 404);
+
+        $buka = $request->boolean('buka') && $materi->file_tipe === 'pdf';
+
+        // Hanya unduhan mahasiswa yang dihitung (admin yang memeriksa file tidak menambah angka).
+        if ($materi->isTerbit() && ! $request->user()->can('kelola-materi')) {
+            $materi->increment('jumlah_unduh');
+        }
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+
+        return $disk->response(
+            $materi->file_path,
+            $materi->namaUnduhan(),
+            [],
+            $buka ? 'inline' : 'attachment',
+        );
     }
 }

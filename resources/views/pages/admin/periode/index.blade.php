@@ -24,7 +24,12 @@
                 <tbody class="divide-y divide-stone-100">
                     @foreach ($periodes as $periode)
                         <tr class="hover:bg-stone-50/60">
-                            <td class="px-5 py-4 font-bold text-stone-900">{{ $periode->nama }}</td>
+                            <td class="px-5 py-4">
+                                <p class="font-bold text-stone-900">{{ $periode->nama }}</p>
+                                @if ($periode->judul)
+                                    <p class="text-xs text-stone-500">{{ $periode->judul }}</p>
+                                @endif
+                            </td>
                             <td class="px-5 py-4 text-stone-600">
                                 {{ $periode->tanggal_mulai->translatedFormat('d M Y') }} –
                                 {{ $periode->tanggal_selesai->translatedFormat('d M Y') }}
@@ -34,6 +39,16 @@
                                     @foreach (['Sejarah' => $periode->sejarah, 'Visi' => $periode->visi, 'Misi' => $periode->misi, 'Banner' => $periode->banner] as $label => $isi)
                                         <x-ui.badge :variant="filled($isi) ? 'success' : 'neutral'">{{ $label }}</x-ui.badge>
                                     @endforeach
+                                    {{-- Sumber struktur: Data BPH menang dari arsip manual --}}
+                                    @if ($periode->pengurus_count)
+                                        <x-ui.badge variant="info">Data BPH ·
+                                            {{ $periode->pengurus_count }}</x-ui.badge>
+                                    @elseif ($periode->arsip_pengurus_count)
+                                        <x-ui.badge variant="info">Arsip ·
+                                            {{ $periode->arsip_pengurus_count }}</x-ui.badge>
+                                    @else
+                                        <x-ui.badge variant="neutral">Struktur</x-ui.badge>
+                                    @endif
                                 </div>
                             </td>
                             <td class="px-5 py-4">

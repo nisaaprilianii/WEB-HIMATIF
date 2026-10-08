@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DepartemenController;
 use App\Http\Controllers\Admin\DivisiController;
 use App\Http\Controllers\Admin\MahasiswaController;
+use App\Http\Controllers\Admin\MataKuliahController;
+use App\Http\Controllers\Admin\MateriController as AdminMateriController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PeriodeController;
 use App\Http\Controllers\AspirasiController;
@@ -41,6 +43,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/berita/{berita:slug}', [BeritaController::class, 'show'])->name('berita.show');
     Route::get('/materi/{materi}', [MateriController::class, 'show'])->whereNumber('materi')->name('materi.show');
+    Route::get('/materi/{materi}/unduh', [MateriController::class, 'unduh'])->whereNumber('materi')->name('materi.unduh');
     Route::post('/aspirasi', [AspirasiController::class, 'store'])->name('aspirasi.store');
 
     Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
@@ -95,6 +98,13 @@ Route::prefix('admin')
             Route::post('berita/gambar', [AdminBeritaController::class, 'unggahGambar'])->name('berita.gambar');
             Route::resource('berita', AdminBeritaController::class)->except('show')
                 ->parameters(['berita' => 'berita']);
+        });
+
+        Route::middleware('can:kelola-materi')->group(function () {
+            Route::resource('mata-kuliah', MataKuliahController::class)->only(['index', 'store', 'update', 'destroy'])
+                ->parameters(['mata-kuliah' => 'mataKuliah']);
+            Route::resource('materi', AdminMateriController::class)->except('show')
+                ->parameters(['materi' => 'materi']);
         });
 
         Route::middleware('can:kelola-pengguna')->group(function () {

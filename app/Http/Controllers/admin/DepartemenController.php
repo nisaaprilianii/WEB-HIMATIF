@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DepartemenRequest;
+use App\Models\ArsipPengurus;
 use App\Models\Departemen;
 use App\Support\BerkasPublik;
 use Illuminate\Contracts\View\View;
@@ -54,7 +55,8 @@ class DepartemenController extends Controller
 
     public function destroy(Departemen $departemen): RedirectResponse
     {
-        if ($departemen->pengurus()->exists()) {
+        // DepartemenController::destroy()
+        if ($departemen->pengurus()->exists() || ArsipPengurus::where('departemen_id', $departemen->id)->exists()) {
             return back()->withErrors(['departemen' => "Departemen {$departemen->kode} masih punya pengurus (termasuk periode lama). Pindahkan atau hapus pengurusnya dulu."]);
         }
         BerkasPublik::hapus($departemen->logo);

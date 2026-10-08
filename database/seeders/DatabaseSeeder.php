@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             AdminSeeder::class,
             OrganisasiSeeder::class,
             BeritaSeeder::class,
+            MateriSeeder::class,
         ]);
     }
 }

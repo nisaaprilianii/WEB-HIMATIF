@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\Jabatan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,13 +14,13 @@ class PeriodeRequest extends FormRequest
     }
 
     /**
-     * Misi diketik satu poin per baris → ubah jadi array sebelum divalidasi.
+     * Poin misi yang dikosongkan dibuang, lalu nomornya dirapikan.
      */
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'misi' => collect(preg_split('/\r\n|\r|\n/', (string) $this->input('misi_teks')))
-                ->map(fn($baris) => trim($baris))
+            'misi' => collect($this->input('misi', []))
+                ->map(fn($poin) => trim((string) $poin))
                 ->filter()
                 ->values()
                 ->all(),
@@ -41,12 +42,23 @@ class PeriodeRequest extends FormRequest
             ],
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after:tanggal_mulai'],
+            'judul' => ['nullable', 'string', 'max:150'],
             'sejarah' => ['nullable', 'string', 'max:5000'],
             'visi' => ['nullable', 'string', 'max:2000'],
             'misi' => ['array', 'max:15'],
             'misi.*' => ['string', 'max:500'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'hapus_banner' => ['boolean'],
+
+            // Struktur manual (hanya dipakai bila periode belum punya Data BPH).
+            'struktur' => ['array', 'max:200'],
+            'struktur.*.id' => ['nullable', 'integer'],
+            'struktur.*.jabatan' => ['required', Rule::enum(Jabatan::class)],
+            'struktur.*.departemen_id' => ['nullable', 'integer', 'exists:departemens,id'],
+            'struktur.*.divisi_id' => ['nullable', 'integer', 'exists:divisis,id'],
+            'struktur.*.nama' => ['nullable', 'string', 'max:255'],
+            'struktur.*.foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'struktur.*.hapus_foto' => ['boolean'],
         ];
     }
 
@@ -71,6 +83,9 @@ class PeriodeRequest extends FormRequest
             'tanggal_mulai' => 'tanggal mulai',
             'tanggal_selesai' => 'tanggal selesai',
             'misi.*' => 'poin misi',
+            'judul' => 'judul sejarah',
+            'struktur.*.nama' => 'nama pengurus',
+            'struktur.*.foto' => 'foto pengurus',
         ];
     }
 }

@@ -1,15 +1,12 @@
 {{--
     Kartu materi perkuliahan.
-    $item: id, title, type (pdf|ppt), semester, prodi, dosen, description, date, size
+    $item: title, type (pdf|ppt), semester, prodi (nama mata kuliah), dosen, description, date, size, url, unduh
 
     Daftar materi boleh dilihat tamu; isi & unduhan wajib login.
 --}}
 @props(['item'])
 
-@php
-    $isPdf = $item['type'] === 'pdf';
-    $href = route('materi.show', ['materi' => $item['id']] + request()->only('demo'));
-@endphp
+@php($isPdf = $item['type'] === 'pdf')
 
 <article
     {{ $attributes->class('group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-lg') }}>
@@ -42,9 +39,12 @@
                 {{ $item['date'] }} · {{ $item['size'] }}
             </span>
             @auth
-                <x-ui.button :href="$href" size="sm" icon="eye">Lihat Materi</x-ui.button>
+                <div class="flex items-center gap-2">
+                    <x-ui.button :href="$item['unduh']" size="sm" icon="download">Download</x-ui.button>
+                    <x-ui.button :href="$item['url']" size="sm" variant="outline" icon="eye">Lihat</x-ui.button>
+                </div>
             @else
-                <x-ui.button :href="$href" size="sm" variant="outline" icon="lock-closed">Masuk untuk
+                <x-ui.button :href="$item['url']" size="sm" variant="outline" icon="lock-closed">Masuk untuk
                     mengakses</x-ui.button>
             @endauth
         </div>
