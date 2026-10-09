@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\StatusAspirasi;
 use App\Enums\StatusSertifikat;
 use App\Http\Controllers\Controller;
+use App\Models\Aspirasi;
 use App\Models\Berita;
 use App\Models\Mahasiswa;
 use App\Models\Materi;
@@ -37,6 +39,19 @@ class DashboardController extends Controller
                     'title' => "{$menunggu} sertifikat PEKMAT menunggu verifikasi",
                     'text' => 'Setujui agar keterangan mahasiswa menjadi Anggota Aktif.',
                     'href' => route('admin.mahasiswa.index', ['keterangan' => 'menunggu']),
+                ];
+            }
+        }
+
+        if ($request->user()->can('kelola-aspirasi')) {
+            $baru = Aspirasi::where('status', StatusAspirasi::Baru)->count();
+
+            if ($baru > 0) {
+                $perhatian[] = [
+                    'icon' => 'chat',
+                    'title' => "{$baru} aspirasi baru belum ditanggapi",
+                    'text' => 'Ubah status atau beri tanggapan agar pengirim tahu aspirasinya diproses.',
+                    'href' => route('admin.aspirasi.index', ['status' => 'baru']),
                 ];
             }
         }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AspirasiController as AdminAspirasiController;
 use App\Http\Controllers\Admin\BeritaController as AdminBeritaController;
 use App\Http\Controllers\Admin\BphController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -44,7 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/berita/{berita:slug}', [BeritaController::class, 'show'])->name('berita.show');
     Route::get('/materi/{materi}', [MateriController::class, 'show'])->whereNumber('materi')->name('materi.show');
     Route::get('/materi/{materi}/unduh', [MateriController::class, 'unduh'])->whereNumber('materi')->name('materi.unduh');
-    Route::post('/aspirasi', [AspirasiController::class, 'store'])->name('aspirasi.store');
+    Route::post('/aspirasi', [AspirasiController::class, 'store'])->middleware('throttle:5,1')->name('aspirasi.store');
 
     Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
     Route::patch('/profil', [ProfilController::class, 'update'])->name('profil.update');
@@ -105,6 +106,10 @@ Route::prefix('admin')
                 ->parameters(['mata-kuliah' => 'mataKuliah']);
             Route::resource('materi', AdminMateriController::class)->except('show')
                 ->parameters(['materi' => 'materi']);
+        });
+
+        Route::middleware('can:kelola-aspirasi')->group(function () {
+            Route::resource('aspirasi', AdminAspirasiController::class)->only(['index', 'show', 'update', 'destroy']);
         });
 
         Route::middleware('can:kelola-pengguna')->group(function () {

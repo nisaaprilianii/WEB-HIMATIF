@@ -126,6 +126,43 @@
                 </section>
             @endif
 
+            {{-- Riwayat aspirasi (F7) --}}
+            <section class="{{ $kotak }}">
+                <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h2 class="mb-1 text-xl font-bold text-brand-800">Riwayat Aspirasi</h2>
+                        <p class="text-sm text-stone-600">Status dan tanggapan pengurus atas aspirasi yang Anda kirim.
+                        </p>
+                    </div>
+                    <x-ui.button :href="route('aspirasi.index')" variant="outline" size="sm" icon="send">Kirim
+                        Aspirasi</x-ui.button>
+                </div>
+
+                @forelse ($aspirasis as $aspirasi)
+                    <article class="mb-3 rounded-xl border border-stone-200 p-4 last:mb-0">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-stone-900">{{ $aspirasi->judul }}</h3>
+                                <p class="text-xs text-stone-500">{{ $aspirasi->jenisLabel() }} ·
+                                    {{ $aspirasi->created_at->translatedFormat('d F Y') }}</p>
+                            </div>
+                            <x-ui.badge dot :variant="$aspirasi->status->badge()">{{ $aspirasi->status->label() }}</x-ui.badge>
+                        </div>
+                        <p class="mt-2 line-clamp-2 text-sm text-stone-600">{{ $aspirasi->isi }}</p>
+                        @if ($aspirasi->tanggapan)
+                            <div class="mt-3 rounded-lg border-l-4 border-brand-800 bg-brand-50 p-3 text-sm">
+                                <p class="mb-1 text-xs font-bold text-brand-800">Tanggapan pengurus ·
+                                    {{ $aspirasi->ditanggapi_at->translatedFormat('d F Y') }}</p>
+                                <p class="whitespace-pre-line text-stone-800">{{ $aspirasi->tanggapan }}</p>
+                            </div>
+                        @endif
+                    </article>
+                @empty
+                    <p class="rounded-xl bg-stone-50 p-4 text-sm text-stone-600">Anda belum pernah mengirim aspirasi.
+                    </p>
+                @endforelse
+            </section>
+
             {{-- Password --}}
             <section class="{{ $kotak }}">
                 <h2 class="mb-5 text-xl font-bold text-brand-800">Ganti Password</h2>

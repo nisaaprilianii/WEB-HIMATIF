@@ -25,7 +25,9 @@ class HakAkses
         'kelola-mahasiswa' => [],   // data pribadi → admin saja
         'kelola-pengguna' => [],    // role & password → admin saja
         'kelola-berita' => [],
-        'kelola-materi' => [],      
+        'kelola-materi' => [],
+        'kelola-aspirasi' => [],
+        'lihat-identitas-aspirasi' => [],
     ];
 
     public static function daftarkan(): void

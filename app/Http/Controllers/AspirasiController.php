@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Aspirasi;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,15 +39,21 @@ class AspirasiController extends Controller
             'isi_aspirasi' => ['required', 'string', 'max:5000'],
         ]);
 
-        if ($mahasiswa) {
-            $validated = array_merge($validated, $mahasiswa->only(['nama', 'nim', 'kelas']));
-        }
+        $identitas = $mahasiswa
+            ? $mahasiswa->only(['nama', 'nim', 'kelas'])
+            : collect($validated)->only(['nama', 'nim', 'kelas'])->all();
 
-        // TODO (modul Aspirasi): simpan $validated + user_id ke tabel aspirasi.
-        // Saat ini data BELUM tersimpan ke mana pun.
+        $aspirasi = new Aspirasi([
+            ...$identitas,
+            'jenis' => $validated['jenis_aspirasi'],
+            'judul' => $validated['judul_aspirasi'],
+            'isi' => $validated['isi_aspirasi'],
+        ]);
+        $aspirasi->user()->associate($request->user());
+        $aspirasi->save();
 
         return redirect()
             ->route('aspirasi.index')
-            ->with('status', 'Terima kasih! Aspirasi Anda telah berhasil dikirim dan akan segera kami tinjau.');
+            ->with('status', 'Terima kasih! Aspirasi Anda telah dikirim. Pantau status dan tanggapannya di halaman Profil Saya.');
     }
 }

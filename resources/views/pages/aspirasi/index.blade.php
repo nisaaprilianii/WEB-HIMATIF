@@ -93,6 +93,11 @@
                         placeholder="Tuliskan aspirasi kamu di sini..." maxlength="5000" required />
 
                     <x-ui.button type="submit" size="lg" icon="send" class="w-full">Kirim Aspirasi</x-ui.button>
+                    <p class="text-center text-sm text-stone-600">
+                        Aspirasi yang sudah dikirim beserta tanggapannya bisa dilihat di
+                        <a href="{{ route('profil.show') }}" class="font-semibold text-brand-700 hover:underline">Profil
+                            Saya</a>.
+                    </p>
                 </form>
             @endguest
         </div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Aspirasi;
 use App\Models\Mahasiswa;
 use Illuminate\Contracts\View\View;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -22,6 +23,7 @@ class ProfilController extends Controller
         return view('pages.profil.show', [
             'user' => $request->user(),
             'mahasiswa' => $request->user()->mahasiswa,
+            'aspirasis' => Aspirasi::where('user_id', $request->user()->id)->latest()->latest('id')->take(10)->get(),
         ]);
     }
 
