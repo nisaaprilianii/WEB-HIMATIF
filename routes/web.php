@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\MataKuliahController;
 use App\Http\Controllers\Admin\MateriController as AdminMateriController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PeriodeController;
+use App\Http\Controllers\Admin\RapatController;
 use App\Http\Controllers\AspirasiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BeritaController;
@@ -115,5 +116,9 @@ Route::prefix('admin')
         Route::middleware('can:kelola-pengguna')->group(function () {
             Route::resource('pengguna', PenggunaController::class)->only(['index', 'edit', 'update'])
                 ->parameters(['pengguna' => 'pengguna']);
+        });
+        
+        Route::middleware('can:lihat-rapat')->group(function () {
+            Route::resource('rapat', RapatController::class)->parameters(['rapat' => 'rapat']);
         });
     });

@@ -22,6 +22,10 @@ class HakAkses
     public const IZIN = [
         'kelola-organisasi' => [Jabatan::SekretarisUmum],
         'kelola-bph' => [Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum],
+        'kelola-rapat' => [
+            Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum,
+            Jabatan::KepalaDepartemen, Jabatan::SekretarisDepartemen,
+        ],
         'kelola-mahasiswa' => [],   // data pribadi → admin saja
         'kelola-pengguna' => [],    // role & password → admin saja
         'kelola-berita' => [],
@@ -35,6 +39,8 @@ class HakAkses
         Gate::before(fn(User $user) => $user->isAdmin() && $user->isAktif() ? true : null);
 
         Gate::define('akses-dashboard', fn(User $user) => $user->bisaAksesDashboard());
+        
+        Gate::define('lihat-rapat', fn(User $user) => $user->isAktif() && $user->pengurusAktif() !== null);
 
         foreach (self::IZIN as $izin => $jabatans) {
             Gate::define($izin, fn(User $user) => $user->isAktif()

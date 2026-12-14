@@ -66,7 +66,7 @@ return [
         ['group' => 'Kegiatan', 'items' => [
             ['label' => 'Program Kerja', 'icon' => 'squares', 'route' => null],
             ['label' => 'Agenda', 'icon' => 'calendar', 'route' => null],
-            ['label' => 'Rapat', 'icon' => 'clock', 'route' => null],
+            ['label' => 'Rapat', 'icon' => 'clock', 'route' => 'admin.rapat.index', 'can' => 'lihat-rapat'],
             ['label' => 'Absensi', 'icon' => 'clipboard', 'route' => null],
         ]],
         ['group' => 'Konten', 'items' => [
