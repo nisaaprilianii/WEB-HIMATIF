@@ -5,6 +5,7 @@ namespace App\Enums;
 enum StatusRapat: string
 {
     case Dijadwalkan = 'dijadwalkan';
+    case Segera = 'segera';
     case Berlangsung = 'berlangsung';
     case Selesai = 'selesai';
     case Dibatalkan = 'dibatalkan';
@@ -13,6 +14,7 @@ enum StatusRapat: string
     {
         return match ($this) {
             self::Dijadwalkan => 'Dijadwalkan',
+            self::Segera => 'Segera',
             self::Berlangsung => 'Berlangsung',
             self::Selesai => 'Selesai',
             self::Dibatalkan => 'Dibatalkan',
@@ -23,10 +25,21 @@ enum StatusRapat: string
     {
         return match ($this) {
             self::Dijadwalkan => 'info',
+            self::Segera => 'soft',
             self::Berlangsung => 'warning',
             self::Selesai => 'success',
             self::Dibatalkan => 'neutral',
         };
+    }
+
+    /**
+     * Status rapat yang masih "hidup" (belum selesai dan tidak dibatalkan).
+     *
+     * @return list<string>
+     */
+    public static function belumSelesai(): array
+    {
+        return [self::Dijadwalkan->value, self::Segera->value, self::Berlangsung->value];
     }
 
     /**

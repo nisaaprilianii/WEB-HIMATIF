@@ -1,4 +1,4 @@
-@php($baru = ! $rapat->exists)
+@php($baru = !$rapat->exists)
 @php($jenisAwal = old('jenis', $rapat->jenis?->value ?? array_key_first($jenisOptions)))
 
 <x-layouts.admin :title="$baru ? 'Jadwalkan Rapat' : 'Edit Rapat'">
@@ -10,10 +10,35 @@
             x-data="{
                 jenis: @js($jenisAwal),
                 departemen: @js((string) old('departemen_id', $departemenTerkunci ?? $rapat->departemen_id)),
-                divisi: @js((string) old('divisi_id', $rapat->divisi_id)),
-                divisiMap: @js($divisiMap),
-                get divisis() { return this.divisiMap[this.departemen] ?? []; },
-                init() { this.$watch('departemen', () => this.divisi = ''); },
+                tanggal: @js(old('tanggal', $rapat->tanggal?->format('Y-m-d'))),
+                mulai: @js(old('jam_mulai', substr((string) $rapat->jam_mulai, 0, 5))),
+                selesai: @js(old('jam_selesai', substr((string) $rapat->jam_selesai, 0, 5))),
+                catatan: null,
+                timer: null,
+                cek() {
+                    clearTimeout(this.timer);
+                    this.timer = setTimeout(async () => {
+                        if (!this.tanggal || !this.mulai || !this.selesai || this.selesai <= this.mulai) {
+                            this.catatan = null;
+                            return;
+                        }
+                        const params = new URLSearchParams({
+                            jenis: this.jenis,
+                            departemen_id: this.departemen || '',
+                            tanggal: this.tanggal,
+                            jam_mulai: this.mulai,
+                            jam_selesai: this.selesai,
+                            abaikan: @js($rapat->id ?? ''),
+                        });
+                        try {
+                            const res = await fetch(@js(route('admin.rapat.cek-jadwal')) + '?' + params, { headers: { 'Accept': 'application/json' } });
+                            this.catatan = res.ok ? (await res.json()).pesan : null;
+                        } catch (e) {
+                            this.catatan = null;
+                        }
+                    }, 300);
+                },
+                init() { this.cek(); },
             }">
             @csrf
             @unless ($baru)
@@ -24,39 +49,28 @@
                 required />
 
             <x-form.select name="jenis" label="Jenis rapat" :options="$jenisOptions" :value="$jenisAwal" required
-                x-model="jenis" hint="Menentukan siapa saja pengurus yang menjadi peserta." />
+                x-model="jenis" x-on:change="cek()"
+                hint="Seluruh BPH = semua pengurus aktif. Departemen = hanya pengurus departemen yang dipilih." />
 
-            <div x-show="['departemen', 'divisi'].includes(jenis)" x-cloak
-                class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <x-form.select name="departemen_id" label="Departemen" placeholder="Pilih departemen"
-                    :options="$departemens->pluck('kode', 'id')->all()"
-                    :value="$departemenTerkunci ?? $rapat->departemen_id" x-model="departemen"
-                    :disabled="(bool) $departemenTerkunci"
-                    :hint="$departemenTerkunci ? 'Terkunci sesuai departemen Anda.' : null" />
-
-                <div x-show="jenis === 'divisi'" x-cloak class="space-y-1.5">
-                    <label for="divisi_id" class="block text-sm font-semibold text-stone-900">Divisi</label>
-                    <div class="relative">
-                        <select id="divisi_id" name="divisi_id" x-on:change="divisi = $event.target.value"
-                            class="form-control appearance-none pr-10">
-                            <option value="">Pilih divisi</option>
-                            <template x-for="d in divisis" :key="d.id">
-                                <option :value="d.id" x-text="d.nama" :selected="String(d.id) === divisi"></option>
-                            </template>
-                        </select>
-                        <x-ui.icon name="chevron-down"
-                            class="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-stone-500" />
-                    </div>
-                    @error('divisi_id')
-                        <p class="text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
+            <div x-show="jenis === 'departemen'" x-cloak>
+                <x-form.select name="departemen_id" label="Departemen" placeholder="Pilih departemen" :options="$departemens->pluck('kode', 'id')->all()"
+                    :value="$departemenTerkunci ?? $rapat->departemen_id" :disabled="(bool) $departemenTerkunci" x-model="departemen" x-on:change="cek()" :hint="$departemenTerkunci ? 'Terkunci sesuai departemen Anda.' : null" />
             </div>
 
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                <x-form.input type="date" name="tanggal" label="Tanggal" :value="$rapat->tanggal?->format('Y-m-d')" required />
-                <x-form.input type="time" name="jam_mulai" label="Jam mulai" :value="substr((string) $rapat->jam_mulai, 0, 5)" required />
-                <x-form.input type="time" name="jam_selesai" label="Jam selesai" :value="substr((string) $rapat->jam_selesai, 0, 5)" required />
+                <x-form.input type="date" name="tanggal" label="Tanggal" :value="$rapat->tanggal?->format('Y-m-d')" required
+                    x-model="tanggal" x-on:input="cek()" hint="Rapat Seluruh BPH hanya boleh satu kali dalam sehari." />
+                <x-form.input type="time" name="jam_mulai" label="Jam mulai" :value="substr((string) $rapat->jam_mulai, 0, 5)" required
+                    x-model="mulai" x-on:input="cek()" />
+                <x-form.input type="time" name="jam_selesai" label="Jam selesai" :value="substr((string) $rapat->jam_selesai, 0, 5)" required
+                    x-model="selesai" x-on:input="cek()" />
+            </div>
+
+            {{-- Pemberitahuan jadwal bentrok. Hilang sendiri begitu tanggal/jam sudah aman. --}}
+            <div x-show="catatan" x-cloak x-transition role="alert"
+                class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <x-ui.icon name="bell" class="mt-0.5 size-5 shrink-0 text-amber-600" />
+                <p x-text="catatan"></p>
             </div>
 
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -68,8 +82,8 @@
             <x-form.textarea name="deskripsi" label="Agenda / pembahasan" rows="4" :value="$rapat->deskripsi" />
 
             @unless ($baru)
-                <x-form.select name="status" label="Status rapat" :options="\App\Enums\StatusRapat::options()"
-                    :value="$rapat->status->value" required />
+                <x-form.select name="status" label="Status rapat" :options="['aktif' => 'Aktif (mengikuti jadwal otomatis)', 'dibatalkan' => 'Dibatalkan']" :value="$rapat->status === \App\Enums\StatusRapat::Dibatalkan ? 'dibatalkan' : 'aktif'" required
+                    hint="Dijadwalkan, Segera, Berlangsung, dan Selesai berubah otomatis sesuai tanggal dan jam. Pilih Dibatalkan hanya bila rapat tidak jadi dilaksanakan." />
             @endunless
 
             <x-ui.button type="submit"

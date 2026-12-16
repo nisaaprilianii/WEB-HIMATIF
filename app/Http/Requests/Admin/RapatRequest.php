@@ -7,6 +7,7 @@ use App\Enums\StatusRapat;
 use App\Models\Rapat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class RapatRequest extends FormRequest
 {
@@ -21,9 +22,8 @@ class RapatRequest extends FormRequest
         $terkunci = Rapat::departemenTerkunci($this->user());
 
         $this->merge([
-            // Kadep/Sekdep selalu dikunci ke departemennya, apa pun isi form.
+            // Sekdep selalu dikunci ke departemennya, apa pun isi form.
             'departemen_id' => $jenis?->butuhDepartemen() ? ($terkunci ?? ($this->input('departemen_id') ?: null)) : null,
-            'divisi_id' => $jenis?->butuhDivisi() ? ($this->input('divisi_id') ?: null) : null,
         ]);
     }
 
@@ -38,12 +38,6 @@ class RapatRequest extends FormRequest
         return [
             'jenis' => ['required', Rule::in($jenisBoleh)],
             'departemen_id' => [Rule::requiredIf($jenis?->butuhDepartemen() ?? false), 'nullable', 'integer', 'exists:departemens,id'],
-            'divisi_id' => [
-                Rule::requiredIf($jenis?->butuhDivisi() ?? false),
-                'nullable',
-                'integer',
-                Rule::exists('divisis', 'id')->where('departemen_id', $this->input('departemen_id')),
-            ],
             'judul' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
             'tanggal' => ['required', 'date'],
@@ -51,7 +45,44 @@ class RapatRequest extends FormRequest
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'lokasi' => ['nullable', 'string', 'max:255'],
             'tautan_online' => ['nullable', 'url:http,https', 'max:255'],
-            'status' => ['sometimes', Rule::enum(StatusRapat::class)],
+            'status' => ['sometimes', Rule::in(['aktif', 'dibatalkan'])],
+        ];
+    }
+
+    /**
+     * Cek bentrok jadwal. Hanya jalan bila semua field sudah valid.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                // Rapat yang dibatalkan tidak memakai slot jadwal.
+                if ($this->input('status') === StatusRapat::Dibatalkan->value) {
+                    return;
+                }
+
+                $jenis = JenisRapat::from((string) $this->input('jenis'));
+                $tanggal = (string) $this->input('tanggal');
+
+                $bentrok = Rapat::cariBentrok(
+                    $jenis,
+                    $this->input('departemen_id') ? (int) $this->input('departemen_id') : null,
+                    $tanggal,
+                    (string) $this->input('jam_mulai'),
+                    (string) $this->input('jam_selesai'),
+                    $this->route('rapat')?->getKey(),
+                );
+
+                if ($hasil = Rapat::pesanBentrok($bentrok, $jenis, $tanggal)) {
+                    $validator->errors()->add($hasil['field'], $hasil['pesan']);
+                }
+            },
         ];
     }
 
@@ -61,11 +92,9 @@ class RapatRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'departemen_id.required' => 'Jenis rapat ini wajib memilih departemen.',
-            'divisi_id.required' => 'Rapat divisi wajib memilih divisi.',
-            'divisi_id.exists' => 'Divisi tidak ada di departemen yang dipilih.',
+            'departemen_id.required' => 'Rapat departemen wajib memilih departemen.',
             'jam_selesai.after' => 'Jam selesai harus setelah jam mulai.',
-            'jenis.in' => 'Anda tidak berhak membuat rapat dengan jenis ini.',
+            'jenis.in' => 'Jenis rapat tidak valid.',
         ];
     }
 
@@ -76,7 +105,6 @@ class RapatRequest extends FormRequest
     {
         return [
             'departemen_id' => 'departemen',
-            'divisi_id' => 'divisi',
             'jam_mulai' => 'jam mulai',
             'jam_selesai' => 'jam selesai',
             'tautan_online' => 'tautan online',

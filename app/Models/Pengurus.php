@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['periode_id', 'jabatan', 'departemen_id', 'divisi_id', 'is_aktif'])]
 class Pengurus extends Model
@@ -52,6 +53,12 @@ class Pengurus extends Model
     public function divisi(): BelongsTo
     {
         return $this->belongsTo(Divisi::class);
+    }
+
+    /** @return HasMany<Absensi, $this> */
+    public function absensis(): HasMany
+    {
+        return $this->hasMany(Absensi::class);
     }
 
     public function fotoUrl(): ?string

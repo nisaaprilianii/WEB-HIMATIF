@@ -22,16 +22,14 @@ class HakAkses
     public const IZIN = [
         'kelola-organisasi' => [Jabatan::SekretarisUmum],
         'kelola-bph' => [Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum],
-        'kelola-rapat' => [
-            Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum,
-            Jabatan::KepalaDepartemen, Jabatan::SekretarisDepartemen,
-        ],
+        'kelola-rapat' => [Jabatan::SekretarisUmum, Jabatan::SekretarisDepartemen],
         'kelola-mahasiswa' => [],   // data pribadi → admin saja
         'kelola-pengguna' => [],    // role & password → admin saja
         'kelola-berita' => [],
         'kelola-materi' => [],
         'kelola-aspirasi' => [],
         'lihat-identitas-aspirasi' => [],
+        'lihat-rekap-absensi' => [Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum],
     ];
 
     public static function daftarkan(): void

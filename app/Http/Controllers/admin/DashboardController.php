@@ -10,6 +10,8 @@ use App\Models\Berita;
 use App\Models\Mahasiswa;
 use App\Models\Materi;
 use App\Models\Pengurus;
+use App\Models\Periode;
+use App\Models\Rapat;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -56,6 +58,66 @@ class DashboardController extends Controller
             }
         }
 
-        return view('pages.admin.dashboard', ['stats' => $stats, 'perhatian' => $perhatian]);
+        // Rapat: hanya yang boleh dilihat user ini, periode aktif, belum lewat, tidak dibatalkan.
+        $rapatMendatang = collect();
+        $periode = Periode::aktif();
+
+        if ($periode && $request->user()->can('lihat-rapat')) {
+            $rapatAkanDatang = fn() => Rapat::query()
+                ->dapatDilihatOleh($request->user())
+                ->where('periode_id', $periode->id)
+                ->akanDatang();
+
+            $rapatMendatang = $rapatAkanDatang()->with('departemen:id,kode')->limit(5)->get();
+            $rapatHariIni = $rapatAkanDatang()->whereDate('tanggal', today())->count();
+
+            if ($rapatHariIni > 0) {
+                $perhatian[] = [
+                    'icon' => 'clock',
+                    'title' => "{$rapatHariIni} rapat hari ini",
+                    'text' => 'Cek jam dan tempatnya agar tidak terlewat.',
+                    'href' => route('admin.rapat.index', ['waktu' => 'mendatang']),
+                ];
+            }
+
+            $menungguBa = Rapat::query()->menungguBeritaAcaraDari($request->user())->count();
+
+            if ($menungguBa > 0) {
+                $perhatian[] = [
+                    'icon' => 'document',
+                    'title' => "{$menungguBa} rapat belum punya berita acara",
+                    'text' => 'Tulis dan kirim berita acara agar seluruh pengurus bisa membacanya.',
+                    'href' => route('admin.berita-acara.index'),
+                ];
+            }
+
+            // Pengingat absensi: rapat yang absennya sedang dibuka dan belum dicatat untuk user ini.
+            $pengurus = $request->user()->pengurusAktif();
+
+            if ($pengurus) {
+                foreach ($rapatMendatang as $rapat) {
+                    if (
+                        ! $rapat->absensiTerbuka()
+                        || ! $rapat->pesertaPengurus()->whereKey($pengurus->id)->exists()
+                        || $rapat->absensis()->where('pengurus_id', $pengurus->id)->exists()
+                    ) {
+                        continue;
+                    }
+
+                    $perhatian[] = [
+                        'icon' => 'clipboard',
+                        'title' => "Absensi dibuka: {$rapat->judul}",
+                        'text' => 'Scan QR di layar sekretaris dengan kamera HP untuk mencatat kehadiran Anda.',
+                        'href' => route('admin.absen.index'),
+                    ];
+                }
+            }
+        }
+
+        return view('pages.admin.dashboard', [
+            'stats' => $stats,
+            'perhatian' => $perhatian,
+            'rapatMendatang' => $rapatMendatang,
+        ]);
     }
 }

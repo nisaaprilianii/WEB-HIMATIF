@@ -45,9 +45,33 @@
                 message="Agenda yang akan datang tampil di sini setelah modul Agenda dibuat." />
         </x-admin.panel>
 
-        <x-admin.panel title="Rapat Mendatang" icon="clock">
-            <x-ui.empty-state compact icon="clock" class="border-none bg-stone-50" title="Belum ada rapat"
-                message="Jadwal rapat tampil di sini setelah modul Rapat dibuat." />
+               <x-admin.panel title="Rapat Mendatang" icon="clock" :href="$rapatMendatang->isNotEmpty() ? route('admin.rapat.index', ['waktu' => 'mendatang']) : null">
+            @forelse ($rapatMendatang as $rapat)
+                <a href="{{ route('admin.rapat.show', $rapat) }}"
+                    class="mb-3 flex items-center gap-4 rounded-xl border border-stone-200 p-4 transition-colors last:mb-0 hover:border-brand-300 hover:bg-stone-50">
+                    <span
+                        class="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+                        <span class="text-lg leading-none font-extrabold">{{ $rapat->tanggal->format('d') }}</span>
+                        <span
+                            class="text-[10px] font-bold uppercase">{{ $rapat->tanggal->locale('id')->translatedFormat('M') }}</span>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block truncate text-sm font-bold text-stone-900">{{ $rapat->judul }}</span>
+                        <span class="block text-xs text-stone-600">{{ $rapat->waktuLabel() }} &middot;
+                            {{ $rapat->lokasi ?: ($rapat->tautan_online ? 'Online' : 'Lokasi belum ditentukan') }}</span>
+                        <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <x-ui.badge :variant="$rapat->jenis->badge()">{{ $rapat->sasaranLabel() }}</x-ui.badge>
+                            @if ($rapat->tanggal->isToday())
+                                <x-ui.badge variant="solid">Hari ini</x-ui.badge>
+                            @endif
+                        </span>
+                    </span>
+                    <x-ui.icon name="chevron-right" class="size-5 shrink-0 text-brand-700" />
+                </a>
+            @empty
+                <x-ui.empty-state compact icon="clock" class="border-none bg-stone-50" title="Belum ada rapat mendatang"
+                    message="Rapat yang dijadwalkan untuk Anda akan tampil di sini." />
+            @endforelse
         </x-admin.panel>
     </div>
 </x-layouts.admin>

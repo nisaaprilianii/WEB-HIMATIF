@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use App\Enums\JenisRapat;
 use App\Enums\StatusRapat;
 use App\Http\Controllers\Controller;
@@ -28,7 +31,7 @@ class RapatController extends Controller
 
         $rapats = Rapat::query()
             ->dapatDilihatOleh($user)
-            ->with(['departemen:id,kode', 'divisi:id,nama'])
+            ->with(['periode:id,nama', 'departemen:id,kode,nama', 'pembuat:id,name'])
             ->when($periode, fn($q) => $q->where('periode_id', $periode->id), fn($q) => $q->whereRaw('1 = 0'))
             ->filter($filter)
             ->when(
@@ -83,8 +86,10 @@ class RapatController extends Controller
         $rapat = new Rapat($request->safe()->except('status'));
         $rapat->periode_id = $periode->id;
         $rapat->dibuat_oleh = $request->user()->id;
+        $rapat->penyelenggara_id = Rapat::penyelenggaraUntuk($request->user(), $rapat->jenis, $rapat->departemen_id);
         $rapat->status = StatusRapat::Dijadwalkan;
         $rapat->save();
+        $rapat->perbaruiStatus(); // rapat dengan tanggal lampau langsung menjadi Selesai, dst.
 
         return redirect()->route('admin.rapat.show', $rapat)
             ->with('status', "Rapat \"{$rapat->judul}\" dijadwalkan.");
@@ -94,7 +99,7 @@ class RapatController extends Controller
     {
         Gate::authorize('view', $rapat);
 
-        $rapat->load(['periode:id,nama', 'departemen:id,kode,nama', 'divisi:id,nama', 'pembuat:id,name']);
+        $rapat->load(['periode:id,nama', 'departemen:id,kode,nama', 'penyelenggara:id,kode,nama', 'pembuat:id,name']);
 
         return view('pages.admin.rapat.show', [
             'rapat' => $rapat,
@@ -117,7 +122,24 @@ class RapatController extends Controller
     {
         Gate::authorize('update', $rapat);
 
-        $rapat->fill($request->validated())->save();
+        $rapat->fill($request->safe()->except('status'));
+
+        // Rapat Departemen: penyelenggaranya selalu departemen itu. Rapat BPH mempertahankan penyelenggara asalnya.
+        if ($rapat->jenis->butuhDepartemen()) {
+            $rapat->penyelenggara_id = $rapat->departemen_id;
+        }
+
+        $batal = $request->input('status') === 'dibatalkan';
+
+        if ($batal) {
+            $rapat->status = StatusRapat::Dibatalkan;
+        }
+
+        $rapat->save();
+
+        if (! $batal) {
+            $rapat->perbaruiStatus(aktifkanKembali: true);
+        }
 
         return redirect()->route('admin.rapat.show', $rapat)
             ->with('status', "Rapat \"{$rapat->judul}\" diperbarui.");
@@ -127,7 +149,13 @@ class RapatController extends Controller
     {
         Gate::authorize('delete', $rapat);
 
-        // TODO (Langkah 2-3): tolak hapus bila sudah ada berita acara / absensi; sarankan status "Dibatalkan".
+        if ($rapat->beritaAcara()->exists() || $rapat->absensis()->exists()) {
+            return back()->withErrors([
+                'rapat' => 'Rapat ini sudah punya berita acara atau data absensi sehingga tidak bisa dihapus. Ubah statusnya menjadi Dibatalkan bila perlu.',
+            ]);
+        }
+        // TODO (Langkah 3): tolak juga bila sudah ada absensi.
+
         $judul = $rapat->judul;
         $rapat->delete();
 
@@ -135,23 +163,61 @@ class RapatController extends Controller
     }
 
     /**
+     * Cek bentrok jadwal secara langsung (dipanggil form saat tanggal/jam/jenis berubah).
+     * Mengembalikan {"pesan": "..."} bila bentrok, {"pesan": null} bila aman.
+     */
+    public function cekJadwal(Request $request): JsonResponse
+    {
+        Gate::authorize('create', Rapat::class);
+
+        $validator = Validator::make($request->all(), [
+            'jenis' => ['required', Rule::enum(JenisRapat::class)],
+            'departemen_id' => ['nullable', 'integer'],
+            'tanggal' => ['required', 'date'],
+            'jam_mulai' => ['required', 'date_format:H:i'],
+            'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
+            'abaikan' => ['nullable', 'integer'],
+        ]);
+
+        // Input belum lengkap/valid: biarkan validasi form yang berbicara.
+        if ($validator->fails()) {
+            return response()->json(['pesan' => null]);
+        }
+
+        $jenis = JenisRapat::from($request->string('jenis')->toString());
+        $departemenId = $jenis->butuhDepartemen()
+            ? (Rapat::departemenTerkunci($request->user()) ?? ($request->integer('departemen_id') ?: null))
+            : null;
+
+        $bentrok = Rapat::cariBentrok(
+            $jenis,
+            $departemenId,
+            $request->string('tanggal')->toString(),
+            $request->string('jam_mulai')->toString(),
+            $request->string('jam_selesai')->toString(),
+            $request->integer('abaikan') ?: null,
+        );
+
+        return response()->json([
+            'pesan' => Rapat::pesanBentrok($bentrok, $jenis, $request->string('tanggal')->toString())['pesan'] ?? null,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    /**
      * @return array<string, mixed>
      */
     private function dataForm(User $user, Rapat $rapat): array
     {
-        $departemens = Departemen::urut()->with('divisis')->get();
-
         return [
             'rapat' => $rapat,
             'jenisOptions' => collect(Rapat::jenisUntuk($user))
                 ->mapWithKeys(fn(JenisRapat $j) => [$j->value => $j->label()])
                 ->all(),
-            'departemens' => $departemens,
+            'departemens' => Departemen::urut()->get(['id', 'kode', 'nama']),
             'departemenTerkunci' => Rapat::departemenTerkunci($user),
-            // {departemen_id: [{id, nama}, ...]} untuk dropdown divisi yang mengikuti departemen (Alpine).
-            'divisiMap' => $departemens->mapWithKeys(fn(Departemen $d) => [
-                $d->id => $d->divisis->map(fn($v) => ['id' => $v->id, 'nama' => $v->nama])->values(),
-            ]),
         ];
     }
 }

@@ -1,5 +1,14 @@
 <x-layouts.admin :title="$rapat->judul">
     <x-admin.page-header :title="$rapat->judul" :back="route('admin.rapat.index')">
+        @can('lihatBeritaAcara', $rapat)
+            <x-ui.button :href="route('admin.berita-acara.show', $rapat)" variant="outline" icon="document">Berita Acara</x-ui.button>
+        @endcan
+        @can('lihatAbsensi', $rapat)
+            <x-ui.button :href="route('admin.rapat.absensi.index', $rapat)" variant="outline" icon="clipboard">Kehadiran</x-ui.button>
+        @endcan
+        @can('kelolaAbsensi', $rapat)
+            <x-ui.button :href="route('admin.rapat.absensi.layar', $rapat)" icon="clipboard">Layar QR</x-ui.button>
+        @endcan
         @if ($bisaKelola)
             <x-ui.button :href="route('admin.rapat.edit', $rapat)" variant="outline" icon="pencil">Edit</x-ui.button>
             <form method="POST" action="{{ route('admin.rapat.destroy', $rapat) }}"
@@ -40,6 +49,10 @@
                 <div>
                     <dt class="text-xs font-semibold text-stone-500">Peserta</dt>
                     <dd class="text-stone-900">{{ $rapat->sasaranLabel() }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-semibold text-stone-500">Penyelenggara</dt>
+                    <dd class="text-stone-900">{{ $rapat->penyelenggaraLabel() }}</dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold text-stone-500">Periode</dt>

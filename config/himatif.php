@@ -67,7 +67,8 @@ return [
             ['label' => 'Program Kerja', 'icon' => 'squares', 'route' => null],
             ['label' => 'Agenda', 'icon' => 'calendar', 'route' => null],
             ['label' => 'Rapat', 'icon' => 'clock', 'route' => 'admin.rapat.index', 'can' => 'lihat-rapat'],
-            ['label' => 'Absensi', 'icon' => 'clipboard', 'route' => null],
+            ['label' => 'Berita Acara', 'icon' => 'document', 'route' => 'admin.berita-acara.index', 'can' => 'lihat-rapat'],
+            ['label' => 'Absensi', 'icon' => 'clipboard', 'route' => 'admin.absen.index', 'can' => 'lihat-rapat'],
         ]],
         ['group' => 'Konten', 'items' => [
             ['label' => 'Berita', 'icon' => 'newspaper', 'route' => 'admin.berita.index', 'can' => 'kelola-berita'],
@@ -75,6 +76,18 @@ return [
             ['label' => 'Sejarah', 'icon' => 'book-open', 'route' => 'admin.periode.index', 'can' => 'kelola-organisasi'],
             ['label' => 'Aspirasi', 'icon' => 'chat', 'route' => 'admin.aspirasi.index', 'can' => 'kelola-aspirasi'],
         ]],
+    ],
+
+    'rapat' => [
+        'jeda_menit' => 30,
+        'segera_hari' => 1, // status "Segera" dimulai H-1
+    ],
+
+    'absensi' => [
+        'qr_detik' => 30,                  // QR berganti tiap N detik
+        'qr_toleransi_slot' => 2,          // token lama yang masih diterima (30 dtk x 2 = valid ±60-90 dtk)
+        'buka_sebelum_menit' => 15,        // absen dibuka N menit sebelum rapat mulai
+        'toleransi_terlambat_menit' => 15, // lewat N menit dari jam mulai = Terlambat
     ],
 
     'socials' => [

@@ -4,39 +4,28 @@ namespace App\Enums;
 
 enum JenisRapat: string
 {
-    case Inti = 'inti';
-    case Pleno = 'pleno';
+    case Bph = 'bph';
     case Departemen = 'departemen';
-    case Divisi = 'divisi';
 
     public function label(): string
     {
         return match ($this) {
-            self::Inti => 'Rapat Pengurus Inti',
-            self::Pleno => 'Rapat Pleno',
+            self::Bph => 'Rapat Seluruh BPH',
             self::Departemen => 'Rapat Departemen',
-            self::Divisi => 'Rapat Divisi',
         };
     }
 
     public function badge(): string
     {
         return match ($this) {
-            self::Inti => 'info',
-            self::Pleno => 'success',
+            self::Bph => 'success',
             self::Departemen => 'warning',
-            self::Divisi => 'neutral',
         };
     }
 
     public function butuhDepartemen(): bool
     {
-        return in_array($this, [self::Departemen, self::Divisi], true);
-    }
-
-    public function butuhDivisi(): bool
-    {
-        return $this === self::Divisi;
+        return $this === self::Departemen;
     }
 
     /**

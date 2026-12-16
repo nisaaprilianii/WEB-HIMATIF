@@ -17,7 +17,6 @@ return new class extends Migration
             $table->foreignId('periode_id')->constrained()->restrictOnDelete();
             $table->string('jenis', 20)->index();                 // enum JenisRapat
             $table->foreignId('departemen_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('divisi_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('judul', 150);
             $table->text('deskripsi')->nullable();
             $table->date('tanggal');

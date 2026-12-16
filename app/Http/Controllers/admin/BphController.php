@@ -93,7 +93,12 @@ class BphController extends Controller
 
     public function destroy(Pengurus $pengurus): RedirectResponse
     {
-        // TODO (F9/F10): tolak bila pengurus sudah punya riwayat absensi; sarankan "Tidak Aktif".
+        if ($pengurus->absensis()->exists()) {
+            return back()->withErrors([
+                'pengurus' => "{$pengurus->mahasiswa->nama} punya riwayat absensi sehingga tidak bisa dihapus. Ubah statusnya menjadi Tidak Aktif.",
+            ]);
+        }
+
         BerkasPublik::hapus($pengurus->foto);
         $pengurus->delete();
 

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use App\Enums\Jabatan;
 use App\Enums\JenisRapat;
 use App\Enums\StatusRapat;
@@ -10,9 +12,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Enums\StatusBeritaAcara;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Enums\StatusKehadiran;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 #[Fillable([
-    'jenis', 'departemen_id', 'divisi_id', 'judul', 'deskripsi',
+    'jenis', 'departemen_id', 'judul', 'deskripsi',
     'tanggal', 'jam_mulai', 'jam_selesai', 'lokasi', 'tautan_online', 'status',
 ])]
 class Rapat extends Model
@@ -20,6 +29,17 @@ class Rapat extends Model
     use HasFactory;
 
     protected $table = 'rapats';
+
+        /** @var list<string> */
+    protected $hidden = ['kode_rahasia'];
+
+    protected static function booted(): void
+    {
+        // Rahasia per rapat untuk menandatangani token QR absensi.
+        static::creating(function (self $rapat) {
+            $rapat->kode_rahasia ??= Str::random(40);
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -45,16 +65,141 @@ class Rapat extends Model
         return $this->belongsTo(Departemen::class);
     }
 
-    /** @return BelongsTo<Divisi, $this> */
-    public function divisi(): BelongsTo
-    {
-        return $this->belongsTo(Divisi::class);
-    }
-
     /** @return BelongsTo<User, $this> */
     public function pembuat(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dibuat_oleh');
+    }
+
+        /** @return BelongsTo<Departemen, $this> */
+    public function penyelenggara(): BelongsTo
+    {
+        return $this->belongsTo(Departemen::class, 'penyelenggara_id');
+    }
+
+    /** @return HasOne<BeritaAcara, $this> */
+    public function beritaAcara(): HasOne
+    {
+        return $this->hasOne(BeritaAcara::class);
+    }
+
+    /**
+     * Departemen penyelenggara; kosong berarti diselenggarakan Sekretaris Umum.
+     */
+    public function penyelenggaraLabel(): string
+    {
+        return $this->penyelenggara ? 'Departemen ' . $this->penyelenggara->kode : 'Sekretaris Umum';
+    }
+
+    /**
+     * Departemen penyelenggara untuk rapat yang akan disimpan.
+     * Rapat Departemen: departemennya. Rapat Seluruh BPH: departemen si pembuat bila ia Sekdep, selain itu null (Sekum/admin).
+     */
+    public static function penyelenggaraUntuk(User $pembuat, JenisRapat $jenis, ?int $departemenId): ?int
+    {
+        if ($jenis->butuhDepartemen()) {
+            return $departemenId;
+        }
+
+        $pengurus = $pembuat->pengurusAktif();
+
+        return $pengurus?->jabatan === Jabatan::SekretarisDepartemen ? $pengurus->departemen_id : null;
+    }
+
+    /**
+     * Berita acara baru bisa dibuat mulai hari rapat, dan tidak untuk rapat yang dibatalkan.
+     */
+    public function bisaDibuatBeritaAcara(): bool
+    {
+        return $this->status !== StatusRapat::Dibatalkan && $this->tanggal->lte(today());
+    }
+
+    /**
+     * Penulis berita acara: Sekdep penyelenggara; Sekum & admin sebagai cadangan.
+     * Rapat periode lama hanya bisa disentuh admin.
+     */
+    public function bisaMenulisBeritaAcara(User $user): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        $pengurus = $user->pengurusAktif();
+
+        if (! $pengurus || $pengurus->periode_id !== $this->periode_id) {
+            return false;
+        }
+
+        return $pengurus->jabatan === Jabatan::SekretarisUmum
+            || ($pengurus->jabatan === Jabatan::SekretarisDepartemen
+                && $this->penyelenggara_id !== null
+                && $pengurus->departemen_id === $this->penyelenggara_id);
+    }
+
+    /**
+     * Rapat yang boleh ditulis berita acaranya oleh user (cermin bisaMenulisBeritaAcara).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeDapatDitulisOleh(Builder $query, User $user): void
+    {
+        if ($user->isAdmin()) {
+            $query->whereRaw('1 = 1'); // sengaja bukan no-op agar tetap sah di dalam grup orWhere
+
+            return;
+        }
+
+        $pengurus = $user->pengurusAktif();
+
+        if (! $pengurus) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where('periode_id', $pengurus->periode_id);
+
+        if ($pengurus->jabatan === Jabatan::SekretarisUmum) {
+            return;
+        }
+
+        if ($pengurus->jabatan === Jabatan::SekretarisDepartemen && $pengurus->departemen_id) {
+            $query->where('penyelenggara_id', $pengurus->departemen_id);
+
+            return;
+        }
+
+        $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * Rapat yang menjadi TANGGUNGAN user (penulis utama) dan belum punya berita acara terkirim.
+     * Sekum: rapat tanpa penyelenggara departemen. Sekdep: rapat departemennya. Admin tidak dihitung.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeMenungguBeritaAcaraDari(Builder $query, User $user): void
+    {
+        $pengurus = $user->pengurusAktif();
+
+        $query->where('status', '!=', StatusRapat::Dibatalkan->value)
+            ->whereDate('tanggal', '<=', today())
+            ->whereDoesntHave('beritaAcara', fn(Builder $b) => $b->where('status', StatusBeritaAcara::Terkirim->value));
+
+        if (! $pengurus) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where('periode_id', $pengurus->periode_id);
+
+        match (true) {
+            $pengurus->jabatan === Jabatan::SekretarisUmum => $query->whereNull('penyelenggara_id'),
+            $pengurus->jabatan === Jabatan::SekretarisDepartemen && $pengurus->departemen_id !== null
+            => $query->where('penyelenggara_id', $pengurus->departemen_id),
+            default => $query->whereRaw('1 = 0'),
+        };
     }
 
     public function waktuLabel(): string
@@ -65,11 +210,103 @@ class Rapat extends Model
     public function sasaranLabel(): string
     {
         return match ($this->jenis) {
-            JenisRapat::Inti => 'Pengurus inti (Ketua, Wakil, Sekretaris, Bendahara)',
-            JenisRapat::Pleno => 'Seluruh pengurus aktif',
+            JenisRapat::Bph => 'Seluruh pengurus BPH aktif',
             JenisRapat::Departemen => 'Departemen ' . ($this->departemen?->kode ?? '-'),
-            JenisRapat::Divisi => ($this->divisi?->nama ?? 'Divisi') . ' (' . ($this->departemen?->kode ?? '-') . ')',
         };
+    }
+
+        /**
+     * Ringkasan satu baris untuk pesan pemberitahuan.
+     */
+    public function ringkasan(): string
+    {
+        $nama = $this->jenis->label() . ($this->departemen ? ' ' . $this->departemen->kode : '');
+
+        return "\"{$this->judul}\" ({$nama}, {$this->waktuLabel()})";
+    }
+
+    /**
+     * Rapat yang bentrok dengan jadwal yang akan dibuat.
+     *
+     * - Rapat Seluruh BPH ganda di hari yang sama: selalu bentrok (jam tidak berpengaruh).
+     * - Dua Rapat Departemen dari departemen berbeda: tidak bentrok (peserta berbeda).
+     * - Selain itu pesertanya beririsan, jadi jamnya tidak boleh tumpang tindih dan harus
+     *   berjarak minimal `himatif.rapat.jeda_menit`. Berhenti tepat di batas jeda dianggap aman.
+     * - Rapat Dibatalkan diabaikan.
+     *
+     * @return Collection<int, self>
+     */
+    public static function cariBentrok(
+        JenisRapat $jenis,
+        ?int $departemenId,
+        string $tanggal,
+        string $mulai,
+        string $selesai,
+        ?int $abaikanId = null,
+    ): Collection {
+        $jeda = (int) config('himatif.rapat.jeda_menit', 30);
+        $menit = fn(string $jam): int => ((int) substr($jam, 0, 2)) * 60 + (int) substr($jam, 3, 2);
+        $baruMulai = $menit($mulai);
+        $baruSelesai = $menit($selesai);
+
+        return static::query()
+            ->with('departemen:id,kode')
+            ->whereDate('tanggal', Carbon::parse($tanggal)->toDateString())
+            ->where('status', '!=', StatusRapat::Dibatalkan->value)
+            ->when($abaikanId, fn(Builder $q) => $q->whereKeyNot($abaikanId))
+            ->orderBy('jam_mulai')
+            ->get()
+            ->filter(function (self $ada) use ($jenis, $departemenId, $jeda, $menit, $baruMulai, $baruSelesai) {
+                if ($jenis === JenisRapat::Bph && $ada->jenis === JenisRapat::Bph) {
+                    return true;
+                }
+
+                if (
+                    $jenis === JenisRapat::Departemen
+                    && $ada->jenis === JenisRapat::Departemen
+                    && (int) $ada->departemen_id !== (int) $departemenId
+                ) {
+                    return false;
+                }
+
+                return $baruMulai < $menit((string) $ada->jam_selesai) + $jeda
+                    && $baruSelesai + $jeda > $menit((string) $ada->jam_mulai);
+            })
+            ->values();
+    }
+
+    /**
+     * Pesan pemberitahuan untuk hasil cariBentrok().
+     *
+     * @param  Collection<int, self>  $bentrok
+     * @return array{field: string, pesan: string}|null  field = input yang perlu diperbaiki
+     */
+    public static function pesanBentrok(Collection $bentrok, JenisRapat $jenis, string $tanggal): ?array
+    {
+        if ($bentrok->isEmpty()) {
+            return null;
+        }
+
+        $hari = Carbon::parse($tanggal)->locale('id')->translatedFormat('l, d F Y');
+        $jeda = (int) config('himatif.rapat.jeda_menit', 30);
+
+        $bphLain = $jenis === JenisRapat::Bph
+            ? $bentrok->first(fn(self $r) => $r->jenis === JenisRapat::Bph)
+            : null;
+
+        if ($bphLain) {
+            return [
+                'field' => 'tanggal',
+                'pesan' => "Sudah ada Rapat Seluruh BPH pada {$hari}: {$bphLain->ringkasan()}. "
+                    . 'Rapat Seluruh BPH hanya boleh satu kali dalam sehari, silakan pilih tanggal lain.',
+            ];
+        }
+
+        return [
+            'field' => 'jam_mulai',
+            'pesan' => "Pada {$hari} sudah ada " . $bentrok->map->ringkasan()->implode('; ')
+                . ". Tentukan jam yang berbeda dan beri jarak minimal {$jeda} menit antar rapat.",
+        ];
     }
 
     /**
@@ -79,41 +316,30 @@ class Rapat extends Model
      */
     public function pesertaPengurus(): Builder
     {
-        $inti = collect(Jabatan::cases())
-            ->filter(fn(Jabatan $j) => $j->isInti())
-            ->map(fn(Jabatan $j) => $j->value)
-            ->all();
-
         return Pengurus::query()
             ->where('periode_id', $this->periode_id)
             ->where('is_aktif', true)
-            ->when($this->jenis === JenisRapat::Inti, fn(Builder $q) => $q->whereIn('jabatan', $inti))
-            ->when($this->jenis === JenisRapat::Departemen, fn(Builder $q) => $q->where('departemen_id', $this->departemen_id))
-            ->when($this->jenis === JenisRapat::Divisi, fn(Builder $q) => $q->where('divisi_id', $this->divisi_id));
+            ->when($this->jenis === JenisRapat::Departemen, fn(Builder $q) => $q->where('departemen_id', $this->departemen_id));
     }
 
-    /**
-     * Boleh mengelola rapat jenis apa pun (admin, Ketua, Wakil Ketua, Sekretaris Umum).
+        /**
+     * Boleh mengelola rapat apa pun (admin & Sekretaris Umum).
      */
     public static function kelolaSemua(User $user): bool
     {
-        return $user->isAdmin() || in_array(
-            $user->pengurusAktif()?->jabatan,
-            [Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum],
-            true,
-        );
+        return $user->isAdmin() || $user->pengurusAktif()?->jabatan === Jabatan::SekretarisUmum;
     }
 
     /**
-     * Jenis rapat yang boleh dibuat user ini. Kadep/Sekdep hanya rapat departemen & divisi.
+     * Jenis rapat yang boleh dibuat user ini. Siapa pun yang punya izin `kelola-rapat`
+     * (Sekum, Sekdep, admin) boleh membuat keduanya; Sekdep hanya dikunci departemennya
+     * lewat departemenTerkunci().
      *
      * @return list<JenisRapat>
      */
     public static function jenisUntuk(User $user): array
     {
-        return self::kelolaSemua($user)
-            ? JenisRapat::cases()
-            : [JenisRapat::Departemen, JenisRapat::Divisi];
+        return JenisRapat::cases();
     }
 
     /**
@@ -126,6 +352,7 @@ class Rapat extends Model
 
     /**
      * Rapat yang boleh dilihat user. Admin & pengurus inti melihat semua.
+     * Pengurus lain: Rapat Seluruh BPH + Rapat Departemen miliknya.
      *
      * @param  Builder<self>  $query
      */
@@ -143,20 +370,199 @@ class Rapat extends Model
             return;
         }
 
-        $kepalaDepartemen = in_array($pengurus->jabatan, [Jabatan::KepalaDepartemen, Jabatan::SekretarisDepartemen], true);
-
-        $query->where('periode_id', $pengurus->periode_id)->where(function (Builder $w) use ($pengurus, $kepalaDepartemen) {
-            $w->where('jenis', JenisRapat::Pleno->value)
+        $query->where('periode_id', $pengurus->periode_id)->where(function (Builder $w) use ($pengurus) {
+            $w->where('jenis', JenisRapat::Bph->value)
                 ->when($pengurus->departemen_id, fn(Builder $q, $dept) => $q->orWhere(
                     fn(Builder $x) => $x->where('jenis', JenisRapat::Departemen->value)->where('departemen_id', $dept)
-                ))
-                ->when($kepalaDepartemen, fn(Builder $q) => $q->orWhere(
-                    fn(Builder $x) => $x->where('jenis', JenisRapat::Divisi->value)->where('departemen_id', $pengurus->departemen_id)
-                ))
-                ->when(! $kepalaDepartemen && $pengurus->divisi_id, fn(Builder $q) => $q->orWhere(
-                    fn(Builder $x) => $x->where('jenis', JenisRapat::Divisi->value)->where('divisi_id', $pengurus->divisi_id)
                 ));
         });
+    }
+
+    /**
+     * Rapat yang belum selesai dan tidak dibatalkan (untuk dashboard).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAkanDatang(Builder $query): void
+    {
+        $query->whereIn('status', StatusRapat::belumSelesai())
+            ->whereDate('tanggal', '>=', today())
+            ->orderBy('tanggal')
+            ->orderBy('jam_mulai');
+    }
+
+    /** @return HasMany<Absensi, $this> */
+    public function absensis(): HasMany
+    {
+        return $this->hasMany(Absensi::class);
+    }
+
+    public function mulaiAt(): Carbon
+    {
+        return Carbon::parse($this->tanggal->toDateString() . ' ' . substr((string) $this->jam_mulai, 0, 5));
+    }
+
+    public function selesaiAt(): Carbon
+    {
+        return Carbon::parse($this->tanggal->toDateString() . ' ' . substr((string) $this->jam_selesai, 0, 5));
+    }
+
+    /**
+     * Status menurut jadwal (tidak melihat "Dibatalkan"):
+     * Dijadwalkan sampai H-2, Segera mulai H-1, Berlangsung sesuai jam, Selesai setelah jam selesai.
+     */
+    public function hitungStatus(?Carbon $sekarang = null): StatusRapat
+    {
+        $sekarang ??= now();
+
+        if ($sekarang->gte($this->selesaiAt())) {
+            return StatusRapat::Selesai;
+        }
+
+        if ($sekarang->gte($this->mulaiAt())) {
+            return StatusRapat::Berlangsung;
+        }
+
+        $segeraMulai = Carbon::parse($this->tanggal->toDateString())
+            ->subDays((int) config('himatif.rapat.segera_hari', 1));
+
+        return $sekarang->gte($segeraMulai) ? StatusRapat::Segera : StatusRapat::Dijadwalkan;
+    }
+
+    /**
+     * Terapkan status otomatis dan simpan bila berubah. Rapat dibatalkan dibiarkan,
+     * kecuali $aktifkanKembali (dipakai saat pembatalan dicabut).
+     */
+    public function perbaruiStatus(?Carbon $sekarang = null, bool $aktifkanKembali = false): bool
+    {
+        if ($this->status === StatusRapat::Dibatalkan && ! $aktifkanKembali) {
+            return false;
+        }
+
+        $baru = $this->hitungStatus($sekarang);
+
+        if ($baru === $this->status) {
+            return false;
+        }
+
+        $this->status = $baru;
+        $this->save();
+
+        if ($baru === StatusRapat::Selesai) {
+            $this->finalisasiAbsensi();
+        }
+
+        return true;
+    }
+
+    /**
+     * Perbarui status semua rapat yang masih hidup. Mengembalikan jumlah rapat yang berubah.
+     */
+    public static function sinkronkanStatus(?Carbon $sekarang = null): int
+    {
+        $sekarang ??= now();
+        $batas = $sekarang->copy()->addDays(max(1, (int) config('himatif.rapat.segera_hari', 1)))->toDateString();
+        $berubah = 0;
+
+        static::query()
+            ->whereIn('status', StatusRapat::belumSelesai())
+            ->whereDate('tanggal', '<=', $batas) // rapat yang masih jauh pasti "Dijadwalkan"
+            ->each(function (self $rapat) use ($sekarang, &$berubah) {
+                if ($rapat->perbaruiStatus($sekarang)) {
+                    $berubah++;
+                }
+            });
+
+        return $berubah;
+    }
+
+    /**
+     * Sinkronisasi yang dibatasi maksimal sekali per menit (dipanggil middleware).
+     */
+    public static function sinkronkanStatusBerkala(): void
+    {
+        Cache::remember('rapat:sinkron-status', 60, function () {
+            static::sinkronkanStatus();
+
+            return true;
+        });
+    }
+
+    /**
+     * Rapat selesai: pengurus peserta yang tidak punya catatan otomatis menjadi Alpa.
+     */
+    public function finalisasiAbsensi(): void
+    {
+        $sudah = $this->absensis()->pluck('pengurus_id');
+        $sekarang = now();
+
+        $baris = $this->pesertaPengurus()
+            ->whereNotIn('id', $sudah)
+            ->pluck('id')
+            ->map(fn($id) => [
+                'rapat_id' => $this->id,
+                'pengurus_id' => $id,
+                'status' => StatusKehadiran::Alpa->value,
+                'metode' => 'sistem',
+                'created_at' => $sekarang,
+                'updated_at' => $sekarang,
+            ])
+            ->all();
+
+        if ($baris !== []) {
+            Absensi::query()->insertOrIgnore($baris);
+        }
+    }
+
+    public function bukaAbsensiAt(): Carbon
+    {
+        return $this->mulaiAt()->subMinutes((int) config('himatif.absensi.buka_sebelum_menit', 15));
+    }
+
+    /**
+     * Absen dibuka N menit sebelum rapat mulai sampai jam selesai. Rapat dibatalkan tidak bisa.
+     */
+    public function absensiTerbuka(?Carbon $sekarang = null): bool
+    {
+        $sekarang ??= now();
+
+        return $this->status !== StatusRapat::Dibatalkan
+            && $sekarang->gte($this->bukaAbsensiAt())
+            && $sekarang->lt($this->selesaiAt());
+    }
+
+    /**
+     * Hadir atau Terlambat, bila pengurus absen pada waktu tersebut.
+     */
+    public function statusKehadiranSekarang(?Carbon $sekarang = null): StatusKehadiran
+    {
+        $sekarang ??= now();
+        $batas = $this->mulaiAt()->addMinutes((int) config('himatif.absensi.toleransi_terlambat_menit', 15));
+
+        return $sekarang->gt($batas) ? StatusKehadiran::Terlambat : StatusKehadiran::Hadir;
+    }
+
+    /**
+     * Catat kehadiran lewat QR. Mengembalikan null bila pengurus sudah punya catatan (unique constraint).
+     */
+    public function catatHadir(Pengurus $pengurus, ?Carbon $sekarang = null): ?Absensi
+    {
+        $sekarang ??= now();
+
+        try {
+            $absensi = new Absensi();
+            $absensi->forceFill([
+                'rapat_id' => $this->id,
+                'pengurus_id' => $pengurus->id,
+                'status' => $this->statusKehadiranSekarang($sekarang),
+                'waktu_absen' => $sekarang,
+                'metode' => 'qr',
+            ])->save();
+        } catch (UniqueConstraintViolationException) {
+            return null;
+        }
+
+        return $absensi;
     }
 
     /**

@@ -20,6 +20,10 @@ use App\Http\Controllers\MateriController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\SejarahController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\BeritaAcaraController;
+use App\Http\Middleware\SinkronkanStatusRapat;
+use App\Http\Controllers\Admin\AbsensiController;
+use App\Http\Controllers\Admin\RapatAbsensiController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -61,7 +65,7 @@ Route::middleware('auth')->group(function () {
 */
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'can:akses-dashboard'])
+    ->middleware(['auth', 'can:akses-dashboard', SinkronkanStatusRapat::class])
     ->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
 
@@ -117,8 +121,25 @@ Route::prefix('admin')
             Route::resource('pengguna', PenggunaController::class)->only(['index', 'edit', 'update'])
                 ->parameters(['pengguna' => 'pengguna']);
         });
-        
+
+
         Route::middleware('can:lihat-rapat')->group(function () {
+            Route::get('rapat/cek-jadwal', [RapatController::class, 'cekJadwal'])->name('rapat.cek-jadwal');
             Route::resource('rapat', RapatController::class)->parameters(['rapat' => 'rapat']);
+            Route::prefix('berita-acara')->name('berita-acara.')->group(function () {
+                Route::get('/', [BeritaAcaraController::class, 'index'])->name('index');
+                Route::get('{rapat}', [BeritaAcaraController::class, 'show'])->name('show');
+                Route::get('{rapat}/edit', [BeritaAcaraController::class, 'edit'])->name('edit');
+                Route::put('{rapat}', [BeritaAcaraController::class, 'update'])->name('update');
+                Route::post('{rapat}/tarik', [BeritaAcaraController::class, 'tarik'])->name('tarik');
+            });
+            Route::get('rapat/{rapat}/absensi', [RapatAbsensiController::class, 'index'])->name('rapat.absensi.index');
+            Route::get('rapat/{rapat}/absensi/layar', [RapatAbsensiController::class, 'layar'])->name('rapat.absensi.layar');
+            Route::get('rapat/{rapat}/absensi/qr', [RapatAbsensiController::class, 'qr'])->name('rapat.absensi.qr');
+            Route::put('rapat/{rapat}/absensi/{pengurus}', [RapatAbsensiController::class, 'update'])->name('rapat.absensi.update');
+
+            Route::get('absen', [AbsensiController::class, 'index'])->name('absen.index');
+            Route::get('absen/{rapat}', [AbsensiController::class, 'konfirmasi'])->name('absen.konfirmasi');
+            Route::post('absen/{rapat}', [AbsensiController::class, 'simpan'])->middleware('throttle:10,1')->name('absen.simpan');
         });
     });
