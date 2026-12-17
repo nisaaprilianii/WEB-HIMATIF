@@ -102,3 +102,8 @@ trix-editor[aria-invalid="true"] {
     font-weight: 800;
     color: var(--color-stone-900);
 }
+
+/* Editor tanpa tombol lampiran (mis. hasil kegiatan berita acara; foto lewat kolom Dokumentasi). */
+.editor-tanpa-lampiran trix-toolbar .trix-button-group--file-tools {
+    display: none;
+}

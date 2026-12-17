@@ -6,44 +6,21 @@ use App\Enums\Jabatan;
 use App\Enums\StatusBeritaAcara;
 use App\Enums\StatusRapat;
 use App\Models\Departemen;
-use App\Models\Mahasiswa;
-use App\Models\Pengurus;
 use App\Models\Periode;
 use App\Models\Rapat;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\MembuatPengurus;
 use Tests\TestCase;
 
 class BeritaAcaraTest extends TestCase
 {
-    use RefreshDatabase;
-
-    private Periode $periode;
+    use MembuatPengurus, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->periode = Periode::factory()->create();
-        $this->periode->jadikanAktif();
-    }
-
-    private function buatPengurus(Jabatan $jabatan, ?Departemen $departemen = null): User
-    {
-        $user = User::factory()->create();
-        $mahasiswa = Mahasiswa::factory()->create();
-        $mahasiswa->forceFill(['user_id' => $user->id])->save();
-
-        $pengurus = new Pengurus([
-            'periode_id' => $this->periode->id,
-            'jabatan' => $jabatan,
-            'departemen_id' => $departemen?->id,
-            'is_aktif' => true,
-        ]);
-        $pengurus->mahasiswa_id = $mahasiswa->id;
-        $pengurus->save();
-
-        return $user;
+        Periode::factory()->create()->jadikanAktif();
     }
 
     /** Rapat Seluruh BPH yang sudah lewat, tanpa penyelenggara (milik Sekum). */
@@ -59,10 +36,10 @@ class BeritaAcaraTest extends TestCase
         );
     }
 
-    private function buatBa(Rapat $rapat, StatusBeritaAcara $status, string $isi = 'Isi pembahasan'): void
+    private function buatBa(Rapat $rapat, StatusBeritaAcara $status, string $isi = 'Isi hasil'): void
     {
         $rapat->beritaAcara()->forceCreate([
-            'pembahasan' => $isi,
+            'hasil_kegiatan' => $isi,
             'status' => $status,
             'disubmit_at' => $status === StatusBeritaAcara::Terkirim ? now() : null,
         ]);
@@ -87,8 +64,7 @@ class BeritaAcaraTest extends TestCase
         $this->actingAs($sekdep)
             ->put(route('admin.berita-acara.update', $rapat), [
                 'aksi' => 'kirim',
-                'pembahasan' => 'Pembahasan proker PI',
-                'keputusan' => 'Proker disetujui',
+                'hasil_kegiatan' => '<div>Pembahasan proker PI</div>',
             ])
             ->assertRedirect(route('admin.berita-acara.show', $rapat));
 
@@ -142,17 +118,18 @@ class BeritaAcaraTest extends TestCase
         $this->actingAs($sekum)->get(route('admin.berita-acara.edit', $hariIni))->assertOk();
     }
 
-    public function test_pembahasan_wajib_saat_kirim_tapi_tidak_saat_draft(): void
+    public function test_hasil_kegiatan_wajib_saat_kirim_tapi_tidak_saat_draft(): void
     {
         $sekum = $this->buatPengurus(Jabatan::SekretarisUmum);
         $rapat = $this->rapatBph();
 
+        // Editor kosong dari Trix ("<div><br></div>") dianggap tidak diisi.
         $this->actingAs($sekum)
-            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'kirim', 'pembahasan' => ''])
-            ->assertSessionHasErrors('pembahasan');
+            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'kirim', 'hasil_kegiatan' => '<div><br></div>'])
+            ->assertSessionHasErrors('hasil_kegiatan');
 
         $this->actingAs($sekum)
-            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'draft', 'pembahasan' => ''])
+            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'draft', 'hasil_kegiatan' => ''])
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('berita_acaras', ['rapat_id' => $rapat->id, 'status' => 'draft']);
@@ -167,17 +144,15 @@ class BeritaAcaraTest extends TestCase
         $rapat = $this->rapatDepartemen($a);
 
         $this->actingAs($sekdepA)
-            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'draft', 'pembahasan' => 'Rahasia Draft'])
+            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'draft', 'hasil_kegiatan' => '<div>Rahasia Draft</div>'])
             ->assertRedirect();
 
-        // Draft: pengurus departemen lain tidak bisa membaca.
         $this->actingAs($staffB)->get(route('admin.berita-acara.show', $rapat))->assertForbidden();
 
         $this->actingAs($sekdepA)
-            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'kirim', 'pembahasan' => 'Hasil Final'])
+            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'kirim', 'hasil_kegiatan' => '<div>Hasil Final</div>'])
             ->assertRedirect();
 
-        // Terkirim: terbaca seluruh pengurus, termasuk dari departemen lain.
         $this->actingAs($staffB)
             ->get(route('admin.berita-acara.show', $rapat))
             ->assertOk()
@@ -199,14 +174,13 @@ class BeritaAcaraTest extends TestCase
             ->assertRedirect(route('admin.berita-acara.show', $rapat));
 
         $this->actingAs($sekdep)
-            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'draft', 'pembahasan' => 'Diubah Paksa'])
+            ->put(route('admin.berita-acara.update', $rapat), ['aksi' => 'draft', 'hasil_kegiatan' => 'Diubah Paksa'])
             ->assertSessionHasErrors('berita_acara');
-        $this->assertDatabaseHas('berita_acaras', ['rapat_id' => $rapat->id, 'pembahasan' => 'Versi Pertama']);
+        $this->assertDatabaseHas('berita_acaras', ['rapat_id' => $rapat->id, 'hasil_kegiatan' => 'Versi Pertama']);
 
         $this->actingAs($sekdep)->post(route('admin.berita-acara.tarik', $rapat))->assertRedirect();
         $this->assertDatabaseHas('berita_acaras', ['rapat_id' => $rapat->id, 'status' => 'draft', 'disubmit_at' => null]);
 
-        // Setelah ditarik, pengurus lain tidak bisa membacanya lagi.
         $this->actingAs($staff)->get(route('admin.berita-acara.show', $rapat))->assertForbidden();
     }
 
@@ -248,8 +222,8 @@ class BeritaAcaraTest extends TestCase
         $sekum = $this->buatPengurus(Jabatan::SekretarisUmum);
         $sekdep = $this->buatPengurus(Jabatan::SekretarisDepartemen, $dept);
 
-        $this->rapatBph(['tanggal' => now()->subDay()->toDateString()]);       // tanggungan Sekum
-        $this->rapatDepartemen($dept, ['tanggal' => now()->subDays(2)->toDateString()]); // tanggungan Sekdep
+        $this->rapatBph(['tanggal' => now()->subDay()->toDateString()]);
+        $this->rapatDepartemen($dept, ['tanggal' => now()->subDays(2)->toDateString()]);
 
         $this->actingAs($sekum)->get(route('admin.dashboard'))->assertOk()->assertSee('1 rapat belum punya berita acara');
         $this->actingAs($sekdep)->get(route('admin.dashboard'))->assertOk()->assertSee('1 rapat belum punya berita acara');

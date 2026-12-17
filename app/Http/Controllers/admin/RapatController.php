@@ -218,6 +218,7 @@ class RapatController extends Controller
                 ->all(),
             'departemens' => Departemen::urut()->get(['id', 'kode', 'nama']),
             'departemenTerkunci' => Rapat::departemenTerkunci($user),
+            'namaKegiatanSaran' => Rapat::query()->whereNotNull('nama_kegiatan')->distinct()->orderBy('nama_kegiatan')->pluck('nama_kegiatan'),
         ];
     }
 }

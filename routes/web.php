@@ -132,6 +132,9 @@ Route::prefix('admin')
                 Route::get('{rapat}/edit', [BeritaAcaraController::class, 'edit'])->name('edit');
                 Route::put('{rapat}', [BeritaAcaraController::class, 'update'])->name('update');
                 Route::post('{rapat}/tarik', [BeritaAcaraController::class, 'tarik'])->name('tarik');
+                Route::get('{rapat}/pdf', [BeritaAcaraController::class, 'pdf'])->name('pdf');
+                Route::get('{rapat}/word', [BeritaAcaraController::class, 'word'])->name('word');
+                Route::get('{rapat}/dokumentasi/{dokumentasi}', [BeritaAcaraController::class, 'gambar'])->name('gambar');
             });
             Route::get('rapat/{rapat}/absensi', [RapatAbsensiController::class, 'index'])->name('rapat.absensi.index');
             Route::get('rapat/{rapat}/absensi/layar', [RapatAbsensiController::class, 'layar'])->name('rapat.absensi.layar');

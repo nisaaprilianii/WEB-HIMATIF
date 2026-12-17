@@ -20,6 +20,6 @@
         <span class="min-w-0 text-sm leading-tight font-bold text-stone-900">{{ $label }}</span>
     </div>
     <p class="mt-4 text-4xl font-extrabold tracking-tight text-stone-900">
-        {{ $value === null ? '–' : number_format($value, 0, ',', '.') }}
+        {{ $value === null ? '–' : (is_numeric($value) ? number_format((float) $value, 0, ',', '.') : $value) }}
     </p>
 </div>

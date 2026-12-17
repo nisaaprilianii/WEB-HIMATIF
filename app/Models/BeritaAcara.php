@@ -6,12 +6,14 @@ use App\Enums\StatusBeritaAcara;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Notulen rapat. Draft hanya terlihat penulisnya; setelah dikirim terbaca seluruh pengurus aktif.
- * Status/penulis/pengirim sengaja tidak fillable (diatur controller).
+ * Berita acara rapat. Data rapat (judul, tempat, waktu) dan peserta TIDAK disimpan di sini:
+ * diambil otomatis dari rapat & absensi. Yang diinput manual hanya hasil kegiatan dan dokumentasi.
+ * Status/penulis/pengirim/peserta sengaja tidak fillable (diatur controller).
  */
-#[Fillable(['pembahasan', 'keputusan', 'tindak_lanjut'])]
+#[Fillable(['hasil_kegiatan'])]
 class BeritaAcara extends Model
 {
     protected $table = 'berita_acaras';
@@ -24,6 +26,7 @@ class BeritaAcara extends Model
         return [
             'status' => StatusBeritaAcara::class,
             'disubmit_at' => 'datetime',
+            'peserta' => 'array',
         ];
     }
 
@@ -43,6 +46,12 @@ class BeritaAcara extends Model
     public function pengirim(): BelongsTo
     {
         return $this->belongsTo(User::class, 'disubmit_oleh');
+    }
+
+    /** @return HasMany<BeritaAcaraDokumentasi, $this> */
+    public function dokumentasis(): HasMany
+    {
+        return $this->hasMany(BeritaAcaraDokumentasi::class)->orderBy('id');
     }
 
     public function isTerkirim(): bool

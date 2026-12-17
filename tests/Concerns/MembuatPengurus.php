@@ -11,10 +11,10 @@ use App\Models\User;
 
 trait MembuatPengurus
 {
-    protected function buatPengurus(Jabatan $jabatan, ?Departemen $departemen = null): User
+    protected function buatPengurus(Jabatan $jabatan, ?Departemen $departemen = null, ?string $nama = null): User
     {
         $user = User::factory()->create();
-        $mahasiswa = Mahasiswa::factory()->create();
+        $mahasiswa = Mahasiswa::factory()->create(array_filter(['nama' => $nama]));
         $mahasiswa->forceFill(['user_id' => $user->id])->save();
 
         $pengurus = new Pengurus([

@@ -90,6 +90,22 @@ return [
         'toleransi_terlambat_menit' => 15, // lewat N menit dari jam mulai = Terlambat
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Kop surat dokumen resmi (berita acara)
+    |--------------------------------------------------------------------------
+    | Logo diletakkan di public/images/kop/. Baris "PERIODE ..." diambil otomatis
+    | dari periode rapat, jadi tidak perlu diisi di sini.
+    */
+    'kop' => [
+        'organisasi' => 'HIMPUNAN MAHASISWA TEKNIK INFORMATIKA',
+        'universitas' => 'UNIVERSITAS TEKNOLOGI BANDUNG',
+        'alamat' => 'Jl. Soekarno-Hatta No. 378 Bandung 40325 Telp. (081) 222255777',
+        'kontak' => 'Fax. (022) 5224000 website: https://utb.univ.ac.id',
+        'logo_kiri' => 'images/kop/logo-utb.png',
+        'logo_kanan' => 'images/kop/logo-himatif.png',
+    ],
+
     'socials' => [
         ['name' => 'Instagram', 'icon' => 'instagram', 'url' => env('HIMATIF_INSTAGRAM_URL', 'https://instagram.com')],
         ['name' => 'YouTube', 'icon' => 'youtube', 'url' => env('HIMATIF_YOUTUBE_URL', 'https://youtube.com')],

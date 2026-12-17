@@ -21,8 +21,17 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'jenis', 'departemen_id', 'judul', 'deskripsi',
-    'tanggal', 'jam_mulai', 'jam_selesai', 'lokasi', 'tautan_online', 'status',
+    'jenis',
+    'departemen_id',
+    'judul',
+    'nama_kegiatan',
+    'deskripsi',
+    'tanggal',
+    'jam_mulai',
+    'jam_selesai',
+    'lokasi',
+    'tautan_online',
+    'status',
 ])]
 class Rapat extends Model
 {
@@ -30,7 +39,7 @@ class Rapat extends Model
 
     protected $table = 'rapats';
 
-        /** @var list<string> */
+    /** @var list<string> */
     protected $hidden = ['kode_rahasia'];
 
     protected static function booted(): void
@@ -71,7 +80,7 @@ class Rapat extends Model
         return $this->belongsTo(User::class, 'dibuat_oleh');
     }
 
-        /** @return BelongsTo<Departemen, $this> */
+    /** @return BelongsTo<Departemen, $this> */
     public function penyelenggara(): BelongsTo
     {
         return $this->belongsTo(Departemen::class, 'penyelenggara_id');
@@ -215,7 +224,56 @@ class Rapat extends Model
         };
     }
 
-        /**
+    /**
+     * Tempat untuk dokumen resmi: lokasi, atau nama layanan bila hanya ada tautan online.
+     */
+    public function tempatLabel(): string
+    {
+        if (filled($this->lokasi)) {
+            return $this->lokasi;
+        }
+
+        if (filled($this->tautan_online)) {
+            $host = strtolower((string) parse_url($this->tautan_online, PHP_URL_HOST));
+
+            return match (true) {
+                str_contains($host, 'meet.google') => 'Google Meet',
+                str_contains($host, 'zoom') => 'Zoom Meeting',
+                str_contains($host, 'teams') => 'Microsoft Teams',
+                default => 'Online',
+            };
+        }
+
+        return '-';
+    }
+
+    /**
+     * "Rapat ke-N" untuk kegiatan yang sama dalam satu periode (tidak menghitung rapat dibatalkan).
+     * null bila rapat ini tidak punya nama kegiatan.
+     */
+    public function nomorUrut(): ?int
+    {
+        if (blank($this->nama_kegiatan)) {
+            return null;
+        }
+
+        $jam = strlen((string) $this->jam_mulai) === 5 ? $this->jam_mulai . ':00' : (string) $this->jam_mulai;
+        $tanggal = $this->tanggal->toDateString();
+
+        $sebelumnya = static::query()
+            ->where('periode_id', $this->periode_id)
+            ->whereRaw('LOWER(nama_kegiatan) = ?', [mb_strtolower($this->nama_kegiatan)])
+            ->where('status', '!=', StatusRapat::Dibatalkan->value)
+            ->whereKeyNot($this->getKey())
+            ->where(fn(Builder $q) => $q
+                ->whereDate('tanggal', '<', $tanggal)
+                ->orWhere(fn(Builder $w) => $w->whereDate('tanggal', $tanggal)->where('jam_mulai', '<', $jam)))
+            ->count();
+
+        return $sebelumnya + 1;
+    }
+
+    /**
      * Ringkasan satu baris untuk pesan pemberitahuan.
      */
     public function ringkasan(): string
@@ -322,7 +380,7 @@ class Rapat extends Model
             ->when($this->jenis === JenisRapat::Departemen, fn(Builder $q) => $q->where('departemen_id', $this->departemen_id));
     }
 
-        /**
+    /**
      * Boleh mengelola rapat apa pun (admin & Sekretaris Umum).
      */
     public static function kelolaSemua(User $user): bool

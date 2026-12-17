@@ -48,6 +48,17 @@
             <x-form.input name="judul" label="Judul rapat" placeholder="Rapat Evaluasi Bulanan" :value="$rapat->judul"
                 required />
 
+            <div>
+                <x-form.input name="nama_kegiatan" label="Nama kegiatan (opsional)" placeholder="IT HOLIC 2026"
+                    :value="$rapat->nama_kegiatan" list="saran-kegiatan" maxlength="150"
+                    hint="Isi bila rapat ini membahas satu kegiatan/proker. Dipakai di berita acara beserta nomor otomatis “Rapat ke-N”." />
+                <datalist id="saran-kegiatan">
+                    @foreach ($namaKegiatanSaran as $saran)
+                        <option value="{{ $saran }}"></option>
+                    @endforeach
+                </datalist>
+            </div>
+
             <x-form.select name="jenis" label="Jenis rapat" :options="$jenisOptions" :value="$jenisAwal" required
                 x-model="jenis" x-on:change="cek()"
                 hint="Seluruh BPH = semua pengurus aktif. Departemen = hanya pengurus departemen yang dipilih." />
@@ -79,7 +90,8 @@
                     placeholder="https://meet.google.com/..." :value="$rapat->tautan_online" />
             </div>
 
-            <x-form.textarea name="deskripsi" label="Agenda / pembahasan" rows="4" :value="$rapat->deskripsi" />
+            <x-form.textarea name="deskripsi" label="Perihal rapat" rows="4" :value="$rapat->deskripsi"
+                hint="Tampil sebagai “Perihal Kegiatan” di berita acara." />
 
             @unless ($baru)
                 <x-form.select name="status" label="Status rapat" :options="['aktif' => 'Aktif (mengikuti jadwal otomatis)', 'dibatalkan' => 'Dibatalkan']" :value="$rapat->status === \App\Enums\StatusRapat::Dibatalkan ? 'dibatalkan' : 'aktif'" required

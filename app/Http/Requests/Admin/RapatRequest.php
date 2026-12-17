@@ -24,6 +24,10 @@ class RapatRequest extends FormRequest
         $this->merge([
             // Sekdep selalu dikunci ke departemennya, apa pun isi form.
             'departemen_id' => $jenis?->butuhDepartemen() ? ($terkunci ?? ($this->input('departemen_id') ?: null)) : null,
+            // Rapikan spasi supaya penomoran "Rapat ke-N" tidak terpecah oleh salah ketik spasi.
+            'nama_kegiatan' => filled($this->input('nama_kegiatan'))
+                ? preg_replace('/\s+/u', ' ', trim((string) $this->input('nama_kegiatan')))
+                : null,
         ]);
     }
 
@@ -39,6 +43,7 @@ class RapatRequest extends FormRequest
             'jenis' => ['required', Rule::in($jenisBoleh)],
             'departemen_id' => [Rule::requiredIf($jenis?->butuhDepartemen() ?? false), 'nullable', 'integer', 'exists:departemens,id'],
             'judul' => ['required', 'string', 'max:150'],
+            'nama_kegiatan' => ['nullable', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
             'tanggal' => ['required', 'date'],
             'jam_mulai' => ['required', 'date_format:H:i'],
