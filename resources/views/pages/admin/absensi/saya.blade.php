@@ -1,6 +1,6 @@
 <x-layouts.admin title="Absensi">
     <x-admin.page-header title="Absensi"
-        subtitle="Catat kehadiran rapat dengan memindai QR yang ditampilkan sekretaris, lalu pantau riwayat kehadiran Anda." />
+        subtitle="Catat kehadiran rapat dengan memindai QR yang ditampilkan sekretaris, ajukan izin bila berhalangan, lalu pantau riwayat kehadiran Anda." />
 
     @if (! $pengurus)
         <x-ui.empty-state icon="clipboard" title="Akun ini bukan pengurus aktif"
@@ -27,6 +27,33 @@
             </div>
         @endif
 
+        @if ($bisaIzin->isNotEmpty())
+            <div class="mb-8">
+                <x-admin.panel title="Berhalangan Hadir?" icon="document">
+                    @foreach ($bisaIzin as $rapat)
+                        @php($pengajuan = $rapat->absensis->first())
+                        <div
+                            class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 p-4 last:mb-0">
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-bold text-stone-900">{{ $rapat->judul }}</span>
+                                <span class="block text-xs text-stone-600">
+                                    {{ $rapat->tanggal->locale('id')->translatedFormat('D, d M Y') }} &middot;
+                                    {{ $rapat->waktuLabel() }}</span>
+                                @if ($pengajuan?->izin_status)
+                                    <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                        <x-ui.badge :variant="$pengajuan->status->badge()">{{ $pengajuan->status->label() }}</x-ui.badge>
+                                        <x-ui.badge :variant="$pengajuan->izin_status->badge()">{{ $pengajuan->izin_status->label() }}</x-ui.badge>
+                                    </span>
+                                @endif
+                            </span>
+                            <x-ui.button :href="route('admin.absen.izin.create', $rapat)" variant="outline" size="sm">
+                                {{ $pengajuan?->izin_status ? 'Ubah Pengajuan' : 'Ajukan Izin' }}</x-ui.button>
+                        </div>
+                    @endforeach
+                </x-admin.panel>
+            </div>
+        @endif
+
         <div class="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
             <x-admin.stat-card label="Hadir" :value="$ringkasan['hadir']" icon="check-circle" tone="green" />
             <x-admin.stat-card label="Terlambat" :value="$ringkasan['terlambat']" icon="clock" tone="yellow" />
@@ -40,7 +67,7 @@
                 message="Riwayat kehadiran akan muncul setelah Anda mengikuti rapat." />
         @else
             <div class="overflow-x-auto rounded-2xl border border-stone-200">
-                <table class="w-full min-w-160 text-left text-sm">
+                <table class="w-full min-w-180 text-left text-sm">
                     <thead class="bg-stone-50 text-xs font-bold tracking-wide text-stone-500 uppercase">
                         <tr>
                             <th class="px-5 py-3">Rapat</th>
@@ -64,9 +91,25 @@
                                     <span class="text-xs text-stone-400">({{ $absensi->metodeLabel() }})</span>
                                 </td>
                                 <td class="px-5 py-4">
-                                    <x-ui.badge :variant="$absensi->status->badge()" dot>{{ $absensi->status->label() }}</x-ui.badge>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <x-ui.badge :variant="$absensi->status->badge()" dot>{{ $absensi->status->label() }}</x-ui.badge>
+                                        @if ($absensi->izin_status)
+                                            <x-ui.badge :variant="$absensi->izin_status->badge()">{{ $absensi->izin_status->label() }}</x-ui.badge>
+                                        @endif
+                                    </div>
                                 </td>
-                                <td class="px-5 py-4 text-stone-600">{{ $absensi->keterangan ?: '-' }}</td>
+                                <td class="px-5 py-4 text-stone-600">
+                                    {{ $absensi->keterangan ?: '-' }}
+                                    @if ($absensi->izin_status === \App\Enums\StatusIzin::Ditolak && $absensi->catatan_verifikasi)
+                                        <p class="mt-1 text-xs font-medium text-red-600">Ditolak:
+                                            {{ $absensi->catatan_verifikasi }}</p>
+                                    @endif
+                                    @if ($absensi->bukti)
+                                        <a href="{{ route('admin.izin.bukti', $absensi) }}" target="_blank" rel="noopener"
+                                            class="mt-1 inline-block text-xs font-semibold text-brand-700 hover:underline">Lihat
+                                            bukti</a>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

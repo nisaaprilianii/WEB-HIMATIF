@@ -16,27 +16,41 @@ use Illuminate\Http\Request;
 class AbsensiController extends Controller
 {
     /**
-     * "Absensi Saya": absensi yang sedang dibuka + ringkasan dan riwayat kehadiran periode ini.
+     * "Absensi Saya": absensi yang sedang dibuka, pengajuan izin, ringkasan, dan riwayat kehadiran periode ini.
      */
     public function index(Request $request): View
     {
         $pengurus = $request->user()->pengurusAktif();
 
         $terbuka = collect();
+        $bisaIzin = collect();
         $riwayat = null;
         $ringkasan = [];
         $persen = null;
 
         if ($pengurus) {
-            $sudahIds = Absensi::where('pengurus_id', $pengurus->id)->pluck('rapat_id');
+            $tuntasIds = Absensi::where('pengurus_id', $pengurus->id)->tuntas()->pluck('rapat_id');
 
             $terbuka = Rapat::query()
                 ->where('periode_id', $pengurus->periode_id)
                 ->where('status', '!=', StatusRapat::Dibatalkan->value)
                 ->whereDate('tanggal', today())
-                ->whereNotIn('id', $sudahIds)
+                ->whereNotIn('id', $tuntasIds)
                 ->get()
                 ->filter(fn(Rapat $r) => $r->absensiTerbuka() && $r->pesertaPengurus()->whereKey($pengurus->id)->exists())
+                ->values();
+
+            // Rapat yang masih bisa diajukan izinnya (belum lewat batas susulan), termasuk yang pengajuannya perlu diperbaiki.
+            $bisaIzin = Rapat::query()
+                ->where('periode_id', $pengurus->periode_id)
+                ->where('status', '!=', StatusRapat::Dibatalkan->value)
+                ->whereDate('tanggal', '>=', now()->subDays(3)->toDateString()) // kandidat; batas pastinya dicek di model
+                ->with(['absensis' => fn($q) => $q->where('pengurus_id', $pengurus->id)])
+                ->orderBy('tanggal')
+                ->orderBy('jam_mulai')
+                ->get()
+                ->filter(fn(Rapat $r) => $r->pesanTidakBisaAjukanIzin($pengurus, $r->absensis->first()) === null)
+                ->take(10)
                 ->values();
 
             $dasar = fn() => Absensi::query()
@@ -63,7 +77,7 @@ class AbsensiController extends Controller
             $persen = $total > 0 ? (int) round($hadir / $total * 100) : null;
         }
 
-        return view('pages.admin.absensi.saya', compact('pengurus', 'terbuka', 'riwayat', 'ringkasan', 'persen'));
+        return view('pages.admin.absensi.saya', compact('pengurus', 'terbuka', 'bisaIzin', 'riwayat', 'ringkasan', 'persen'));
     }
 
     /**
@@ -131,7 +145,10 @@ class AbsensiController extends Controller
             ));
         }
 
-        $sudah = $rapat->absensis()->where('pengurus_id', $pengurus->id)->first();
+        $sudah = $rapat->absensis()
+            ->where('pengurus_id', $pengurus->id)
+            ->whereIn('metode', ['qr', 'manual'])
+            ->first();
 
         if ($sudah) {
             return redirect()->route('admin.absen.index')

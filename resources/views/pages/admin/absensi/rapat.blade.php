@@ -1,7 +1,5 @@
 <x-layouts.admin :title="'Kehadiran: ' . $rapat->judul">
-    <x-admin.page-header :title="'Kehadiran: ' . $rapat->judul"
-        :subtitle="$rapat->tanggal->locale('id')->translatedFormat('l, d F Y') . ' · ' . $rapat->waktuLabel()"
-        :back="route('admin.rapat.show', $rapat)">
+    <x-admin.page-header :title="'Kehadiran: ' . $rapat->judul" :subtitle="$rapat->tanggal->locale('id')->translatedFormat('l, d F Y') . ' · ' . $rapat->waktuLabel()" :back="route('admin.rapat.show', $rapat)">
         @if ($bisaKelola)
             <x-ui.button :href="route('admin.rapat.absensi.layar', $rapat)" icon="clipboard">Layar QR</x-ui.button>
         @endif
@@ -44,6 +42,10 @@
                         <td class="px-5 py-3">
                             @if ($absensi)
                                 <x-ui.badge :variant="$absensi->status->badge()" dot>{{ $absensi->status->label() }}</x-ui.badge>
+                                @if ($absensi->izin_status)
+                                    <span class="ml-1 text-xs text-stone-500">&middot;
+                                        {{ strtolower($absensi->izin_status->label()) }}</span>
+                                @endif
                             @else
                                 <x-ui.badge variant="neutral" dot>Belum absen</x-ui.badge>
                             @endif
@@ -61,13 +63,16 @@
                                     class="flex items-center gap-2">
                                     @csrf
                                     @method('PUT')
-                                    <select name="status" class="form-control w-32 py-1.5 text-xs" aria-label="Status kehadiran">
+                                    <select name="status" class="form-control w-32 py-1.5 text-xs"
+                                        aria-label="Status kehadiran">
                                         @foreach (\App\Enums\StatusKehadiran::options() as $value => $label)
-                                            <option value="{{ $value }}" @selected($absensi?->status->value === $value)>{{ $label }}</option>
+                                            <option value="{{ $value }}" @selected($absensi?->status->value === $value)>
+                                                {{ $label }}</option>
                                         @endforeach
                                     </select>
                                     <input type="text" name="keterangan" value="{{ $absensi?->keterangan }}"
-                                        placeholder="Keterangan" maxlength="255" class="form-control w-40 py-1.5 text-xs">
+                                        placeholder="Keterangan" maxlength="255"
+                                        class="form-control w-40 py-1.5 text-xs">
                                     <x-ui.button type="submit" variant="outline" size="sm">Simpan</x-ui.button>
                                 </form>
                             </td>

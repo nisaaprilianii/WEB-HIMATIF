@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use App\Enums\StatusIzin;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'jenis',
@@ -601,21 +603,33 @@ class Rapat extends Model
     }
 
     /**
-     * Catat kehadiran lewat QR. Mengembalikan null bila pengurus sudah punya catatan (unique constraint).
+     * Catat kehadiran lewat QR. Mengembalikan null bila pengurus sudah tercatat lewat QR/manual.
+     * Pengajuan izin (atau alpa otomatis) dikalahkan oleh kehadiran nyata.
      */
     public function catatHadir(Pengurus $pengurus, ?Carbon $sekarang = null): ?Absensi
     {
         $sekarang ??= now();
 
+        $ada = $this->absensis()->where('pengurus_id', $pengurus->id)->first();
+
+        if ($ada && ! in_array($ada->metode, ['izin', 'sistem'], true)) {
+            return null;
+        }
+
+        if ($ada?->bukti) {
+            Storage::disk('local')->delete($ada->bukti);
+        }
+
+        $absensi = $ada ?? new Absensi();
+
         try {
-            $absensi = new Absensi();
             $absensi->forceFill([
                 'rapat_id' => $this->id,
                 'pengurus_id' => $pengurus->id,
                 'status' => $this->statusKehadiranSekarang($sekarang),
                 'waktu_absen' => $sekarang,
                 'metode' => 'qr',
-            ])->save();
+            ] + Absensi::kolomIzinKosong())->save();
         } catch (UniqueConstraintViolationException) {
             return null;
         }
@@ -637,5 +651,103 @@ class Rapat extends Model
             ->when($filter['status'] ?? null, fn(Builder $q, string $status) => $q->where('status', $status))
             ->when(($filter['waktu'] ?? null) === 'mendatang', fn(Builder $q) => $q->whereDate('tanggal', '>=', today()))
             ->when(($filter['waktu'] ?? null) === 'lalu', fn(Builder $q) => $q->whereDate('tanggal', '<', today()));
+    }
+
+        /**
+     * Batas akhir pengajuan izin: N jam setelah rapat selesai.
+     */
+    public function batasPengajuanIzin(): Carbon
+    {
+        return $this->selesaiAt()->addHours((int) config('himatif.izin.susulan_jam', 24));
+    }
+
+    /**
+     * Alasan pengurus tidak boleh mengajukan/mengubah izin; null bila boleh.
+     */
+    public function pesanTidakBisaAjukanIzin(Pengurus $pengurus, ?Absensi $absensi = null, ?Carbon $sekarang = null): ?string
+    {
+        $sekarang ??= now();
+
+        if ($this->status === StatusRapat::Dibatalkan) {
+            return 'Rapat ini dibatalkan.';
+        }
+
+        if (! $this->pesertaPengurus()->whereKey($pengurus->id)->exists()) {
+            return 'Anda bukan peserta rapat ini.';
+        }
+
+        if ($sekarang->gte($this->batasPengajuanIzin())) {
+            return 'Batas pengajuan izin untuk rapat ini sudah lewat (' .
+                $this->batasPengajuanIzin()->locale('id')->translatedFormat('d F Y, H:i') . ' WIB).';
+        }
+
+        if (! $absensi) {
+            return null;
+        }
+
+        if ($absensi->status->dihitungHadir()) {
+            return 'Kehadiran Anda sudah tercatat, jadi tidak perlu mengajukan izin.';
+        }
+
+        if (! in_array($absensi->metode, ['izin', 'sistem'], true)) {
+            return "Kehadiran Anda sudah dicatat sekretaris sebagai {$absensi->status->label()}. Hubungi sekretaris bila perlu perubahan.";
+        }
+
+        if ($absensi->izin_status === StatusIzin::Disetujui) {
+            return 'Izin Anda untuk rapat ini sudah disetujui.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Ajukan (atau ajukan ulang) izin/sakit. Satu pengurus satu catatan per rapat, jadi menimpa catatan lama.
+     */
+    public function ajukanIzin(Pengurus $pengurus, StatusKehadiran $jenis, string $alasan, string $buktiPath): Absensi
+    {
+        $absensi = $this->absensis()->where('pengurus_id', $pengurus->id)->first() ?? new Absensi();
+
+        if ($absensi->bukti && $absensi->bukti !== $buktiPath) {
+            Storage::disk('local')->delete($absensi->bukti);
+        }
+
+        $absensi->forceFill([
+            'rapat_id' => $this->id,
+            'pengurus_id' => $pengurus->id,
+            'status' => $jenis,
+            'metode' => 'izin',
+            'waktu_absen' => null,
+            'dicatat_oleh' => null,
+            'keterangan' => $alasan,
+            'izin_status' => StatusIzin::Menunggu,
+            'bukti' => $buktiPath,
+            'diajukan_at' => now(),
+            'diverifikasi_oleh' => null,
+            'diverifikasi_at' => null,
+            'catatan_verifikasi' => null,
+        ])->save();
+
+        return $absensi;
+    }
+
+    /**
+     * Batalkan pengajuan yang masih menunggu. Bila rapat sudah selesai, kembali menjadi Alpa otomatis.
+     */
+    public function batalkanIzin(Absensi $absensi): void
+    {
+        if ($absensi->bukti) {
+            Storage::disk('local')->delete($absensi->bukti);
+        }
+
+        if ($this->status === StatusRapat::Selesai) {
+            $absensi->forceFill([
+                'status' => StatusKehadiran::Alpa,
+                'metode' => 'sistem',
+            ] + Absensi::kolomIzinKosong())->save();
+
+            return;
+        }
+
+        $absensi->delete();
     }
 }

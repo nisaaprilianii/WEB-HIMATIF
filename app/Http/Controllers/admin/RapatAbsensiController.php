@@ -110,6 +110,10 @@ class RapatAbsensiController extends Controller
             'keterangan' => $request->input('keterangan') ?: null,
             'dicatat_oleh' => $request->user()->id,
             'waktu_absen' => $status->dihitungHadir() ? ($absensi->waktu_absen ?? now()) : null,
+            'izin_status' => null,
+            'diverifikasi_oleh' => null,
+            'diverifikasi_at' => null,
+            'catatan_verifikasi' => null,
         ])->save();
 
         return back()->with('status', "Kehadiran {$pengurus->mahasiswa->nama} dicatat: {$status->label()}.");

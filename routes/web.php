@@ -24,6 +24,8 @@ use App\Http\Controllers\Admin\BeritaAcaraController;
 use App\Http\Middleware\SinkronkanStatusRapat;
 use App\Http\Controllers\Admin\AbsensiController;
 use App\Http\Controllers\Admin\RapatAbsensiController;
+use App\Http\Controllers\Admin\IzinController;
+use App\Http\Controllers\Admin\VerifikasiIzinController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -144,5 +146,18 @@ Route::prefix('admin')
             Route::get('absen', [AbsensiController::class, 'index'])->name('absen.index');
             Route::get('absen/{rapat}', [AbsensiController::class, 'konfirmasi'])->name('absen.konfirmasi');
             Route::post('absen/{rapat}', [AbsensiController::class, 'simpan'])->middleware('throttle:10,1')->name('absen.simpan');
+
+            // Pengajuan izin (pengurus)
+            Route::get('absen/izin/{rapat}', [IzinController::class, 'create'])->name('absen.izin.create');
+            Route::post('absen/izin/{rapat}', [IzinController::class, 'store'])->middleware('throttle:10,1')->name('absen.izin.store');
+            Route::delete('absen/izin/{rapat}', [IzinController::class, 'destroy'])->name('absen.izin.destroy');
+            Route::get('izin/{absensi}/bukti', [IzinController::class, 'bukti'])->name('izin.bukti'); // dicek AbsensiPolicy::lihatBukti
+
+            // Verifikasi izin (Divisi PPO + admin)
+            Route::middleware('can:verifikasi-izin')->prefix('izin')->name('izin.')->group(function () {
+                Route::get('/', [VerifikasiIzinController::class, 'index'])->name('index');
+                Route::post('{absensi}/setujui', [VerifikasiIzinController::class, 'setujui'])->name('setujui');
+                Route::post('{absensi}/tolak', [VerifikasiIzinController::class, 'tolak'])->name('tolak');
+            });
         });
     });

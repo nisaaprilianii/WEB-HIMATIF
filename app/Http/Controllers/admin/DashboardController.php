@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\StatusAspirasi;
+use App\Enums\StatusIzin;
 use App\Enums\StatusSertifikat;
 use App\Http\Controllers\Controller;
+use App\Models\Absensi;
 use App\Models\Aspirasi;
 use App\Models\Berita;
 use App\Models\Mahasiswa;
@@ -99,7 +101,7 @@ class DashboardController extends Controller
                     if (
                         ! $rapat->absensiTerbuka()
                         || ! $rapat->pesertaPengurus()->whereKey($pengurus->id)->exists()
-                        || $rapat->absensis()->where('pengurus_id', $pengurus->id)->exists()
+                        || $rapat->absensis()->where('pengurus_id', $pengurus->id)->tuntas()->exists()
                     ) {
                         continue;
                     }
@@ -109,6 +111,23 @@ class DashboardController extends Controller
                         'title' => "Absensi dibuka: {$rapat->judul}",
                         'text' => 'Scan QR di layar sekretaris dengan kamera HP untuk mencatat kehadiran Anda.',
                         'href' => route('admin.absen.index'),
+                    ];
+                }
+            }
+
+            if ($request->user()->can('verifikasi-izin')) {
+                $menungguIzin = Absensi::query()
+                    ->where('izin_status', StatusIzin::Menunggu->value)
+                    ->whereHas('rapat', fn($r) => $r->where('periode_id', $periode->id))
+                    ->whereHas('pengurus.mahasiswa', fn($m) => $m->where('user_id', '!=', $request->user()->id)) // yang bukan pengajuannya sendiri
+                    ->count();
+
+                if ($menungguIzin > 0) {
+                    $perhatian[] = [
+                        'icon' => 'document',
+                        'title' => "{$menungguIzin} pengajuan izin menunggu verifikasi",
+                        'text' => 'Periksa alasan dan bukti, lalu setujui atau tolak.',
+                        'href' => route('admin.izin.index'),
                     ];
                 }
             }

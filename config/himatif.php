@@ -69,6 +69,7 @@ return [
             ['label' => 'Rapat', 'icon' => 'clock', 'route' => 'admin.rapat.index', 'can' => 'lihat-rapat'],
             ['label' => 'Berita Acara', 'icon' => 'document', 'route' => 'admin.berita-acara.index', 'can' => 'lihat-rapat'],
             ['label' => 'Absensi', 'icon' => 'clipboard', 'route' => 'admin.absen.index', 'can' => 'lihat-rapat'],
+            ['label' => 'Verifikasi Izin', 'icon' => 'check-circle', 'route' => 'admin.izin.index', 'can' => 'verifikasi-izin'],
         ]],
         ['group' => 'Konten', 'items' => [
             ['label' => 'Berita', 'icon' => 'newspaper', 'route' => 'admin.berita.index', 'can' => 'kelola-berita'],
@@ -88,6 +89,20 @@ return [
         'qr_toleransi_slot' => 2,          // token lama yang masih diterima (30 dtk x 2 = valid ±60-90 dtk)
         'buka_sebelum_menit' => 15,        // absen dibuka N menit sebelum rapat mulai
         'toleransi_terlambat_menit' => 15, // lewat N menit dari jam mulai = Terlambat
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Izin / Sakit
+    |--------------------------------------------------------------------------
+    | verifikator_divisi : nama divisi yang memverifikasi izin (persis seperti di Data Organisasi).
+    | verifikator_jabatan: null = seluruh anggota divisi; ['kepala_divisi'] = hanya Kadiv.
+    | susulan_jam        : izin masih bisa diajukan N jam setelah rapat selesai.
+    */
+    'izin' => [
+        'verifikator_divisi' => 'Divisi PPO',
+        'verifikator_jabatan' => null,
+        'susulan_jam' => 24,
     ],
 
     /*
