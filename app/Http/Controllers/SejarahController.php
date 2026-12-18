@@ -11,6 +11,7 @@ use App\Support\DemoContent;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use App\Models\ProgramKerja;
 
 class SejarahController extends Controller
 {
@@ -32,14 +33,22 @@ class SejarahController extends Controller
         $pengurus = $this->strukturPeriode($periode);
         $demo = DemoContent::enabled($request) && $pengurus->isEmpty();
 
+        $prokers = $periode
+            ? ProgramKerja::terbit()->where('periode_id', $periode->id)
+            ->with('departemen:id,kode')->orderBy('tanggal_mulai')->get()
+            ->map(fn(ProgramKerja $p) => $p->kartuProker())
+            : collect();
+
+        if ($prokers->isEmpty() && DemoContent::enabled($request)) {
+            $prokers = DemoContent::programKerja();
+        }
+
         return view('pages.sejarah.index', [
             'periodes' => $periodes,
             'periode' => $periode,
             'pengurusInti' => $demo ? $this->intiDemo() : $this->inti($pengurus),
             'departemens' => $departemens,
             'anggota' => $demo ? $this->anggotaDemo($departemens) : $this->anggota($pengurus, $departemens),
-            // TODO (F8): program kerja dari tabel `program_kerjas`.
-            'prokers' => DemoContent::enabled($request) ? DemoContent::programKerja() : collect(),
         ]);
     }
 

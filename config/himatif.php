@@ -42,6 +42,8 @@ return [
 
     'kategori_berita' => ['Kegiatan', 'Pengumuman', 'Akademik', 'HIMATIF'],
 
+    'kategori_proker' => ['Akademik', 'Minat & Bakat', 'Sosial', 'Keorganisasian', 'Lainnya'],
+
     'jenis_aspirasi' => [
         'Akademik' => 'Akademik & Perkuliahan',
         'Fasilitas Kampus' => 'Sarana & Fasilitas Kampus',
@@ -64,12 +66,13 @@ return [
             ['label' => 'Pengguna', 'icon' => 'user', 'route' => 'admin.pengguna.index', 'can' => 'kelola-pengguna'],
         ]],
         ['group' => 'Kegiatan', 'items' => [
-            ['label' => 'Program Kerja', 'icon' => 'squares', 'route' => null],
+            ['label' => 'Program Kerja', 'icon' => 'squares', 'route' => 'admin.program-kerja.index', 'can' => 'lihat-program-kerja'],
             ['label' => 'Agenda', 'icon' => 'calendar', 'route' => null],
             ['label' => 'Rapat', 'icon' => 'clock', 'route' => 'admin.rapat.index', 'can' => 'lihat-rapat'],
             ['label' => 'Berita Acara', 'icon' => 'document', 'route' => 'admin.berita-acara.index', 'can' => 'lihat-rapat'],
             ['label' => 'Absensi', 'icon' => 'clipboard', 'route' => 'admin.absen.index', 'can' => 'lihat-rapat'],
             ['label' => 'Verifikasi Izin', 'icon' => 'check-circle', 'route' => 'admin.izin.index', 'can' => 'verifikasi-izin'],
+            ['label' => 'Rekap Kehadiran', 'icon' => 'users', 'route' => 'admin.rekap-kehadiran.index', 'can' => 'lihat-rekap-kehadiran'],
         ]],
         ['group' => 'Konten', 'items' => [
             ['label' => 'Berita', 'icon' => 'newspaper', 'route' => 'admin.berita.index', 'can' => 'kelola-berita'],
@@ -89,6 +92,7 @@ return [
         'qr_toleransi_slot' => 2,          // token lama yang masih diterima (30 dtk x 2 = valid ±60-90 dtk)
         'buka_sebelum_menit' => 15,        // absen dibuka N menit sebelum rapat mulai
         'toleransi_terlambat_menit' => 15, // lewat N menit dari jam mulai = Terlambat
+        'batas_alpa' => 3,                 // pengurus dengan Alpa >= N disorot di rekap
     ],
 
     /*

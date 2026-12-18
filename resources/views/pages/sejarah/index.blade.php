@@ -27,7 +27,7 @@
                             {{ config('himatif.name') }}</p>
                         <h3 class="mt-0.5 text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">Periode
                             {{ $periode->nama }}</h3>
-                    <p class="mb-3 text-base font-semibold text-brand-800">{{ $periode->judul }}</p>
+                        <p class="mb-3 text-base font-semibold text-brand-800">{{ $periode->judul }}</p>
                         @if ($periode->sejarah)
                             <p class="text-sm leading-relaxed whitespace-pre-line text-stone-700">
                                 {{ $periode->sejarah }}</p>
@@ -252,7 +252,7 @@
             @if ($prokers->isNotEmpty())
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                     @foreach ($prokers as $proker)
-                        <x-card.berita :item="$proker" link-label="Lihat Dokumentasi"
+                        <x-card.berita :item="$proker" link-label="Lihat Detail"
                             x-show="match({{ Js::from($proker['category']) }}, {{ Js::from($proker['type']) }})" />
                     @endforeach
                 </div>

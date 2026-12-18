@@ -26,6 +26,10 @@ use App\Http\Controllers\Admin\AbsensiController;
 use App\Http\Controllers\Admin\RapatAbsensiController;
 use App\Http\Controllers\Admin\IzinController;
 use App\Http\Controllers\Admin\VerifikasiIzinController;
+use App\Http\Controllers\Admin\RekapKehadiranController;
+use App\Http\Controllers\Admin\ProgramKerjaController as AdminProgramKerjaController;
+use App\Http\Controllers\ProgramKerjaController;
+use App\Http\Controllers\Admin\KepanitiaanController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -59,6 +63,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil/sertifikat', [ProfilController::class, 'lihatSertifikat'])->name('profil.sertifikat');
     Route::post('/profil/sertifikat', [ProfilController::class, 'unggahSertifikat'])->name('profil.sertifikat.store');
     Route::put('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');
+    Route::get('/program-kerja/{programKerja:slug}', [ProgramKerjaController::class, 'show'])->name('program-kerja.show');
 });
 
 /*
@@ -159,5 +164,27 @@ Route::prefix('admin')
                 Route::post('{absensi}/setujui', [VerifikasiIzinController::class, 'setujui'])->name('setujui');
                 Route::post('{absensi}/tolak', [VerifikasiIzinController::class, 'tolak'])->name('tolak');
             });
+        });
+
+        Route::middleware('can:lihat-rekap-kehadiran')->prefix('rekap-kehadiran')->name('rekap-kehadiran.')->group(function () {
+            Route::get('/', [RekapKehadiranController::class, 'index'])->name('index');
+            Route::get('ekspor', [RekapKehadiranController::class, 'ekspor'])->name('ekspor');
+        });
+
+        Route::middleware('can:lihat-program-kerja')->group(function () {
+            Route::patch('program-kerja/{programKerja}/visibilitas', [AdminProgramKerjaController::class, 'visibilitas'])->name('program-kerja.visibilitas');
+            Route::prefix('program-kerja/{programKerja}/kepanitiaan')->name('kepanitiaan.')->group(function () {
+                Route::get('/', [KepanitiaanController::class, 'show'])->name('show');
+                Route::get('edit', [KepanitiaanController::class, 'edit'])->name('edit');
+                Route::put('/', [KepanitiaanController::class, 'simpan'])->name('simpan');
+                Route::delete('/', [KepanitiaanController::class, 'destroy'])->name('destroy');
+                Route::post('bagikan', [KepanitiaanController::class, 'bagikan'])->name('bagikan');
+                Route::post('tarik', [KepanitiaanController::class, 'tarik'])->name('tarik');
+                Route::get('pdf', [KepanitiaanController::class, 'pdf'])->name('pdf');
+                Route::get('word', [KepanitiaanController::class, 'word'])->name('word');
+                Route::get('cari-pengurus', [KepanitiaanController::class, 'cariPengurus'])->name('cari');
+            });
+            Route::resource('program-kerja', AdminProgramKerjaController::class)
+                ->parameters(['program-kerja' => 'programKerja']);
         });
     });

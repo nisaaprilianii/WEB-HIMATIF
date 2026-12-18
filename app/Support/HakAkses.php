@@ -31,6 +31,8 @@ class HakAkses
         'kelola-aspirasi' => [],
         'lihat-identitas-aspirasi' => [],
         'lihat-rekap-absensi' => [Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::SekretarisUmum],
+        'kelola-program-kerja' => [Jabatan::SekretarisUmum, Jabatan::Ketua, Jabatan::WakilKetua, Jabatan::KepalaDepartemen, Jabatan::SekretarisDepartemen],
+        'terbitkan-program-kerja' => [Jabatan::SekretarisUmum, Jabatan::Ketua, Jabatan::WakilKetua],
     ];
 
     public static function daftarkan(): void
@@ -41,6 +43,8 @@ class HakAkses
 
         Gate::define('lihat-rapat', fn(User $user) => $user->isAktif() && $user->pengurusAktif() !== null);
 
+        Gate::define('lihat-program-kerja', fn(User $user) => $user->isAktif() && $user->pengurusAktif() !== null);
+
         foreach (self::IZIN as $izin => $jabatans) {
             Gate::define($izin, fn(User $user) => $user->isAktif()
                 && in_array($user->pengurusAktif()?->jabatan, $jabatans, true));
@@ -48,6 +52,12 @@ class HakAkses
 
         // Verifikator izin: anggota Divisi PPO (atau Kadiv saja, sesuai config); admin lolos lewat Gate::before.
         Gate::define('verifikasi-izin', fn(User $user) => $user->isAktif() && self::verifikatorIzin($user));
+
+        // Rekap kehadiran: Sekum, Sekdep, anggota Divisi PPO; admin lolos lewat Gate::before.
+        Gate::define('lihat-rekap-kehadiran', fn(User $user) => $user->isAktif() && (
+            in_array($user->pengurusAktif()?->jabatan, [Jabatan::SekretarisUmum, Jabatan::SekretarisDepartemen], true)
+            || self::verifikatorIzin($user)
+        ));
     }
 
     public static function verifikatorIzin(User $user): bool
@@ -68,5 +78,15 @@ class HakAkses
             ->whereKey($pengurus->divisi_id)
             ->where('nama', config('himatif.izin.verifikator_divisi'))
             ->exists();
+    }
+
+    /**
+     * Rekap kehadiran semua departemen (admin, Sekum, Divisi PPO). Selain itu (Sekdep) hanya departemennya.
+     */
+    public static function rekapSemuaDepartemen(User $user): bool
+    {
+        return ($user->isAdmin() && $user->isAktif())
+            || $user->pengurusAktif()?->jabatan === Jabatan::SekretarisUmum
+            || self::verifikatorIzin($user);
     }
 }
